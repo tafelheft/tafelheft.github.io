@@ -1579,7 +1579,8 @@ menuItems=function(){const L=_it(),ks=kopfVon(pages[cur]);
  return['Stunde',mp('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>','Neue Stunde …',()=>TH.neueStunde()),
   ...(ks?[mp('<path d="M5 6V4h14v2M12 4v15M9 19h6"/>','Stundenthema ändern …',ueDlg),mp('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>','Datum ändern …',datDlg)]:[]),
   'Diese Seite',nimm(L,'Hintergrund'),nimm(L,'Seite als Bild'),nimm(L,'Seite löschen'),
-  'Werkzeug',nimm(L,'Geodreieck')]};
+  'Werkzeug',nimm(L,'Geodreieck'),
+  'Hilfe',mp('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.500a2.500 2.500 0 114 2c-1 .7-1.500 1.200-1.500 2.300M12 16.800v.1"/>','So geht es an der Tafel',()=>TH.hilfe())]};
 $('more').onclick=e=>{e.stopPropagation();menueAuf($('more'),menuItems())}}
 function ueDlg(){const ks=kopfVon(pages[cur]);dlg(`<h2>Stundenthema ändern</h2><label>Stundenthema <input id="uN" value="${esc(ks.titel||'')}"></label><p class="hint">Steht oben auf allen Seiten dieser Stunde, im Heft und im Stundenplan.</p>`,[{l:'Abbrechen'},{l:'Sichern',k:'pri',f:()=>{__tafel.stundenthema($('uN').value.trim())}}])}
 function datDlg(){const ks=kopfVon(pages[cur]);dlg(`<h2>Datum ändern</h2><label>Neues Datum <input type="date" id="dD" value="${esc(ks.datum||'')}"></label>`,[{l:'Abbrechen'},{l:'Nur diese Seite',f:()=>{__tafel.datumAendern($('dD').value,true)}},{l:'Ganze Stunde',k:'pri',f:()=>{__tafel.datumAendern($('dD').value,false)}}])}

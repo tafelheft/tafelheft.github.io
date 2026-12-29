@@ -52,7 +52,7 @@ const TH={
  speichere:t=>{const T=TAFEL;if(!T||!T.bereit)return;T.geaendert=true;geandert();tafelSpeichern(T.id,t).catch(e=>{fehler(e);T.fehler=true})},
  bild:(id,d)=>{const T=TAFEL;if(!T)return;SCHREIB=SCHREIB.catch(()=>{}).then(async()=>DB.setze('bilder',await dataZuBlob(d),T.id+'/'+id));SCHREIB.catch(fehler)},
  bereit:()=>{const T=TAFEL;if(!T||T.bereit)return;T.bereit=true;const f=$('tafel').contentWindow.__tafel;if(T.neu)f.stundeNeu(T.neu);else if(T.seite!=null)f.seite(T.seite);clearTimeout(T.uhr);$('tafel').contentWindow.focus()},
- zurueck:()=>tafelZu(),
+ zurueck:()=>tafelZu(),hilfe:()=>hilfeAuf('tafel'),
  neueStunde:async()=>{const T=TAFEL,st=await stundeFragen(T.id,{datum:iso(new Date())});if(st&&TAFEL===T)$('tafel').contentWindow.__tafel.stundeNeu(st)}};
 window.TH=TH;
 async function tafelAuf(id,ziel){if(TAFEL)return;const urls=[],T=TAFEL={id,bereit:false,url:b=>{const u=URL.createObjectURL(b);urls.push(u);return u},urls,...ziel};
@@ -148,7 +148,7 @@ function zeichnen(){if(ORT.id&&!lebt(ORT.id))ORT={art:'start'};const k=ORT.id&&k
  document.querySelector('meta[name=theme-color]').content=k?getComputedStyle(document.body).getPropertyValue('--grund').trim():'#26333e';
  a.innerHTML=(NEUFASSUNG?'<div class="balken"><span>Eine neue Fassung von Tafelheft ist da.</span><button class="knopf" data-t="neufassung">Jetzt laden</button></div>':'')+(ORT.art==='start'?startSeite():ORT.art==='plan'?planSeite():ORT.art==='einst'?einstSeite():ORT.art==='bearb'?bearbSeite(k):heftSeite(k));
  a.dataset.ort=JSON.stringify(ORT);if(gleich)a.querySelectorAll('.rolle').forEach((x,i)=>x.scrollTop=rolle[i]||0)}
-const kopf=an=>`<nav class="leiste haupt"><span class="marke"><img src="symbol-180.png" alt="">Tafelheft</span>${[['start','Startseite'],['plan','Stundenplan'],['einst','Einstellungen']].map(([a,t])=>`<button class="knopf ${a===an?'an':''}" data-t="gehe" data-a="${a}">${t}</button>`).join('')}<span class="luecke"></span>${wolke()}`;
+const kopf=an=>`<nav class="leiste haupt"><span class="marke"><img src="symbol-180.png" alt="">Tafelheft</span>${[['start','Startseite'],['plan','Stundenplan'],['einst','Einstellungen']].map(([a,t])=>`<button class="knopf ${a===an?'an':''}" data-t="gehe" data-a="${a}">${t}</button>`).join('')}<button class="knopf" data-t="hilfe">Hilfe</button><span class="luecke"></span>${wolke()}`;
 const farbe=id=>`data-farbe="${h(klasse(id).plan.farbschema)}"`;
 function startSeite(){const l=aktive(),heute=new Date(),t=iso(heute),bl=SP.bloecke(PLAN,heute,lebt),u=uhrJetzt(),i=bl.findIndex(b=>u<b.ende),c=CLOUD.zustand();
  return kopf('start')+`</nav>${c.fehler==='anmelden'?`<div class="balken"><span>${h(c.name)}: Bitte neu anmelden, damit weiter gesichert wird.</span><button class="knopf" data-t="anmelden" data-d="${c.dienst}">Anmelden</button></div>`:''}<div class="datum">${TAGLANG[heute.getDay()]}, ${heute.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}${sicherungFaellig()?`<span class="gesichert"><span>${h(gesichertText())}</span><button class="knopf" data-t="sichern">Jetzt sichern</button></span>`:''}</div>
@@ -167,7 +167,7 @@ function planSeite(){const f=SP.fenster(PLAN),w=SP.woche(PLAN,WOCHE),hier=iso(ne
 function heftSeite(k){const p=k.plan,teil=ORT.teil,ti=p.themen.findIndex(t=>t.id===teil),t=p.themen[ti];if(!t&&teil!=='stunden')ORT.teil='start';
  const r=[['start','Startseite',symbol('haus')],['stunden','Alle Stunden',symbol('kalender')],...p.themen.map((x,i)=>[x.id,x.name,themaSymbol(p,i)])];
  let innen;if(t)innen=themaTeil(k,t);else if(teil==='stunden')innen=stundenTeil(k);else innen=heftStart(k);
- return`<nav class="leiste"><button class="knopf" data-t="gehe" data-a="start">‹ Alle Klassen</button><span class="luecke"></span>${stunden(k.id).length?'<button class="knopf" data-t="schueler">Für Schüler</button>':''}<button class="knopf voll" data-t="neueStunde" data-id="${k.id}">Neue Stunde</button><button class="knopf" data-t="bearb" data-id="${k.id}">Bearbeiten</button></nav>
+ return`<nav class="leiste"><button class="knopf" data-t="gehe" data-a="start">‹ Alle Klassen</button><button class="knopf" data-t="hilfe">Hilfe</button><span class="luecke"></span>${stunden(k.id).length?'<button class="knopf" data-t="schueler">Für Schüler</button>':''}<button class="knopf voll" data-t="neueStunde" data-id="${k.id}">Neue Stunde</button><button class="knopf" data-t="bearb" data-id="${k.id}">Bearbeiten</button></nav>
  <div class="heft"><div class="blatt">${innen}</div><div class="reiter">${r.map(x=>`<button class="${x[0]===ORT.teil?'an':''}" data-t="teil" data-a="${x[0]}" aria-label="${h(x[1])}" title="${h(x[1])}">${x[2]}</button>`).join('')}</div></div>`}
 function heftStart(k){const p=k.plan,w=WORT[p.sprache]||WORT.de,akt=aktuellesThema(p),hier=iso(new Date()),s=heutige(k.id,hier)[0]||letzte(k.id);let n=0;
  const kl=p.klausuren.map(x=>{if(!x.titel)n++;return Object.assign({name:x.titel||`${n}. ${p.pruefung}`},x)}).filter(x=>!x.datum||x.datum>=hier).sort((a,b)=>(a.datum||'9')<(b.datum||'9')?-1:1),mon=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
@@ -215,7 +215,7 @@ const tausch=(l,i,j)=>{if(l[i]&&l[j])[l[i],l[j]]=[l[j],l[i]]};
 async function geaendert(k){await klasseSichern(k);zeichnen()}
 const TUN={
  gehe:d=>{ORT={art:d.a};PLANBEARB=false;zeichnen()},heft:d=>{ORT={art:'heft',id:d.id,teil:'start'};zeichnen()},teil:d=>{ORT.teil=d.a;delete ORT.monat;zeichnen()},monat:d=>{ORT.monat=+d.n;zeichnen()},bearb:d=>{ORT={art:'bearb',id:d.id};zeichnen()},
- klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),schueler:(d,k)=>schuelerFenster(k),sichern:d=>d.id?dateiSichern([d.id]):dateiSichern(aktive().map(k=>k.id),true),
+ hilfe:()=>hilfeAuf(),klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),schueler:(d,k)=>schuelerFenster(k),sichern:d=>d.id?dateiSichern([d.id]):dateiSichern(aktive().map(k=>k.id),true),
  block:d=>blockAuf(d.id,d.d,+d.n),seite:d=>tafelAuf(d.id,{seite:+d.n}),neueStunde:d=>neueStunde(d.id,{datum:iso(new Date()),ut:d.ut}),
  haken:async(d,k)=>{for(const t of k.plan.themen)for(const u of t.unterthemen)if(u.id===d.u){u.erledigt=!u.erledigt;u.aktuell=false}await geaendert(k)},
  woche:d=>{WOCHE=+d.n?plusTage(WOCHE,+d.n):montag(new Date());zeichnen()},planBearb:()=>{ORT={art:'plan'};PLANBEARB=true;zeichnen()},planFertig:()=>{PLANBEARB=false;zeichnen()},
@@ -282,7 +282,7 @@ async function stillErneuern(){try{const n=TIPPS,adr=await CLOUD.stillAdresse(()
  let neu=false;try{neu=await CLOUD.rueckkehr();if(neu===true)ORT={art:'einst'};
   const z=sessionStorage.getItem('th.ziel');sessionStorage.removeItem('th.ziel');if(neu===true&&z&&lebt(z)){ORT={art:'heft',id:z,teil:'start'};setTimeout(()=>linkErneuern(klasse(z)).catch(fehler),1500)}
   const o=JSON.parse(sessionStorage.getItem('th.ort'));sessionStorage.removeItem('th.ort');if(o&&neu!==true&&(o.art==='plan'||o.art==='heft'&&lebt(o.id)))ORT=o}catch(e){ORT={art:'einst'};fehler(e)}
- zeichnen();stillErneuern().then(weg=>{if(!weg)CLOUD.abgleich(null,!!neu)});
+ zeichnen();stillErneuern().then(weg=>{if(weg)return;CLOUD.abgleich(null,!!neu);willkommen().catch(fehler)});
  try{GESCHUETZT=!navigator.storage||!navigator.storage.persist||await navigator.storage.persisted()||await navigator.storage.persist();if(ORT.art==='einst')neuZeichnen()}catch(_){}
  if('serviceWorker'in navigator)try{const r=await navigator.serviceWorker.register('sw.js'),da=w=>{if(!w)return;const f=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){NEUFASSUNG=w;neuZeichnen()}};w.addEventListener('statechange',f);f()};da(r.waiting);da(r.installing);r.addEventListener('updatefound',()=>da(r.installing));
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(NEUFASSUNG&&!TAFEL)location.reload()})}catch(e){console.warn('Offline-Teil:',e.message)}
