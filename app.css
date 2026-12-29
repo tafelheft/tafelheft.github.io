@@ -6,6 +6,9 @@
 @font-face{font-family:Klar;src:url(Schriften/SourceSans3-Regular.ttf)}
 @font-face{font-family:Klar;font-weight:700;src:url(Schriften/SourceSans3-Bold.ttf)}
 :root{--grund:#87a6c3;--akzent:#0f6b73;--dunkel:#0f5c63;--reiter:#1f4a7a;--reiterAus:#fff;--reiterG:.2;--text:#13232f;--hell:#e7f3f3;--kreis:#e6eef5;--rand:#22384a;--neben:#3d566b;--blass:#9bb0c2;--komm:#5d7387;color-scheme:light}
+[data-farbe=graublau]{--grund:#87a6c3;--akzent:#0f6b73;--dunkel:#0f5c63;--reiter:#1f4a7a;--reiterAus:#fff;--reiterG:.2;--text:#13232f;--hell:#e7f3f3;--kreis:#e6eef5;--rand:#22384a;--neben:#3d566b;--blass:#9bb0c2;--komm:#5d7387}
+/* Außerhalb der Klassen (Startseite, Stundenplan, Einstellungen): neutral, damit man sie nie mit einem Heft verwechselt */
+body:not([data-farbe]){--grund:#eceef0;--akzent:#2b3a46;--dunkel:#2b3a46;--hell:#e9edf0;--text:#1b252d;--blass:#b4bec6}
 [data-farbe=altrosa]{--grund:#e3d0d2;--akzent:#8e2b3f;--dunkel:#8e2b3f;--reiter:#8e2b3f;--reiterAus:#9b5c68;--reiterG:.45;--text:#2a1416;--hell:#f6e6e9;--kreis:#f3ecec;--rand:#3b2a2c;--neben:#6b5254;--blass:#b9a7a8;--komm:#8a6d73}
 [data-farbe=salbei]{--grund:#9fb8a5;--akzent:#2f6b4f;--dunkel:#255a41;--reiter:#1f4d3a;--reiterG:.22;--text:#142a20;--hell:#e6f1ea;--kreis:#e8f0ea;--rand:#24402f;--neben:#3f5a4a;--blass:#a9bdb0;--komm:#5f7a6a}
 [data-farbe=sand]{--grund:#d8c8a8;--akzent:#8a5a14;--dunkel:#7a4e10;--reiter:#6b4310;--reiterAus:#8f7348;--reiterG:.4;--text:#2b2012;--hell:#f6ecda;--kreis:#f5efe3;--rand:#4a3a22;--neben:#6e5a3c;--blass:#bfae8e;--komm:#8f7a58}
@@ -35,8 +38,13 @@ body.an-tafel{background:#e6ecf1}
 .pomp{font-family:Pompiere}
 .rolle{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .neben{color:var(--neben)}
+/* Hauptleiste */
+.leiste.haupt{background:#26333e;margin-top:calc(-1*max(8px,env(safe-area-inset-top)));padding-top:calc(6px + max(8px,env(safe-area-inset-top)));padding-bottom:8px;gap:6px}
+.haupt .marke{font:700 23px Klar;color:#fff;margin-right:14px;display:flex;align-items:center;gap:10px}.haupt .marke img{width:34px;height:34px;border-radius:8px}
+.haupt .knopf{background:none;color:#dbe3e9}.haupt .knopf.an{background:#fff;color:#26333e}.haupt .knopf.neben2{background:rgba(255,255,255,.14);color:#fff}.haupt .knopf.voll{background:#fff;color:#26333e}.haupt>b{color:#fff}
+.datum{font:700 clamp(26px,3.4vw,36px)/1.15 Klar;padding:18px 28px 14px;flex:none}
+.haupt~.plan,.haupt~.seite{margin-top:16px}.haupt~.balken{margin-top:12px}
 /* Start */
-.gruss{font:clamp(50px,7.4vw,88px)/1.15 Madi;padding:0 34px 4px;flex:none}
 .start{flex:1;min-height:0;display:grid;grid-template-columns:minmax(290px,5fr) 7fr;gap:18px;padding:0 24px 20px}
 .start>.karte{display:flex;flex-direction:column;min-height:0}
 h2{font:700 21px Klar;margin:0 0 12px}
@@ -47,9 +55,9 @@ h2{font:700 21px Klar;margin:0 0 12px}
 .stunde b{display:block;font-size:18px}.stunde span span{display:block;color:#3d566b}
 .stunde em{margin-left:auto;font:700 13px Klar;background:var(--akzent);color:#fff;border-radius:8px;padding:3px 8px}
 .kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;align-content:start;flex:1;min-height:0;margin:0 -4px;padding:4px}
-.kachel{background:var(--grund);border-radius:16px;min-height:118px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;color:var(--text)}
+.kachel{background:var(--grund);border-radius:5px 16px 16px 5px;border-left:13px solid var(--akzent);box-shadow:0 2px 7px rgba(27,37,45,.2);min-height:132px;padding:14px 16px;display:flex;flex-direction:column;justify-content:space-between;color:var(--text)}
 .kachel b{font:32px/1.05 Pompiere;overflow-wrap:anywhere}
-.kachel.neu{background:none;border:2px dashed #9bb0c2;align-items:center;justify-content:center;font-weight:700;color:#0f5c63;text-align:center}
+.kachel.neu{background:none;box-shadow:none;border-radius:14px;border:2px dashed #a9b4bd;align-items:center;justify-content:center;font-weight:700;color:var(--dunkel);text-align:center}
 /* Heft */
 .heft{flex:1;min-height:0;display:flex}
 .blatt{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 20px 20px 28px}
@@ -121,6 +129,6 @@ dialog .knopf{background:#f0f4f7}dialog .knopf.voll{background:var(--akzent);col
 #hinweis{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14282b;color:#fff;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
 #hinweis.an{opacity:1}
 .balken{background:#fff8e2;color:#4d3a00;border-radius:12px;margin:0 20px 8px;padding:8px 14px;display:flex;align-items:center;gap:12px;flex:none}.balken span{flex:1}
-@media(max-width:760px){.start{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto;padding:0 12px 16px}.start>.karte{min-height:auto}
+@media(max-width:760px){.haupt .marke{font-size:0;margin-right:4px}.haupt .knopf{padding:0 11px}.start{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto;padding:0 12px 16px}.start>.karte{min-height:auto}
  .heftstart{grid-template-columns:1fr;grid-template-rows:none;overflow:auto;align-content:start}.heftstart>.inhalt{grid-row:auto}.blatt{padding:0 8px 12px 12px}
  .leiste{padding:4px 12px;flex-wrap:wrap}.reiter{width:64px}.reiter button{width:54px}.reiter button.an{width:64px}.gitter{grid-template-columns:46px repeat(5,minmax(0,1fr));gap:4px}.gitter .block{padding:5px;font-size:12px}.gitter .block b{font-size:13px}.plan{margin:0 8px 10px;padding:8px}label.f{flex-wrap:wrap}label.f>span{width:100%}}

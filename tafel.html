@@ -156,6 +156,9 @@ body.clean #zurueckB{display:inline-flex}
 #uebersicht .gitter i{display:block;aspect-ratio:2000/1231;background:#f2f5f7 center/cover;border-radius:7px;margin-bottom:5px}
 #uebersicht h3{grid-column:1/-1;margin:8px 0 -4px;font-size:16px}
 #uebersicht .pri{background:#0f6b73;color:#fff;padding:0 18px;font-size:16px}
+#uebersicht header{gap:10px;flex-wrap:wrap}#uebersicht .kn{display:flex;gap:8px;flex-wrap:wrap}
+#uebersicht .kn button{width:auto;height:42px;padding:0 16px;border-radius:10px;background:#fff;font-size:16px}#uebersicht .kn button.pri{background:#0f6b73}#uebersicht .kn button:disabled{opacity:.45}
+#uebersicht.pdf .gitter i{aspect-ratio:1/1;background-size:contain;background-repeat:no-repeat}
 </style>
 <header id="top">
   <div class="pill" id="heftP"><button id="heftB" aria-label="Heft-Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg>Heft</button></div>
@@ -1576,10 +1579,27 @@ $('file').onchange=async e=>{const l=[...e.target.files];e.target.value='';
  for(const f of l){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   try{if(pdf)await pdfEinfuegen(f);else{const i=await ladeBild(f);bildObjekt(alsJpeg(i,1400,.72));i.fertig()}}
   catch(x){console.warn(x);toast(pdf?'Das PDF konnte nicht geöffnet werden.':'Das Bild konnte nicht geladen werden.')}}};
-/* Safari zeichnet PDFs selbst, aber nur die erste Seite. */
-async function pdfEinfuegen(f){const i=await ladeBild(new File([f],'a.pdf',{type:'application/pdf'}));i.vektor=true;const d=alsJpeg(i,2000,.85);i.fertig();
- const kopf=new TextDecoder('latin1').decode(await f.arrayBuffer()),n=Math.max(0,...[...kopf.matchAll(/\/Count\s+(\d+)/g)].map(m=>+m[1]));
- dlg(`<h2>PDF einfügen</h2><img alt="Vorschau" src="${d}" style="max-height:45vh;object-fit:contain">${n===1?'':'<p>Im Browser geht nur die <b>erste Seite</b> eines PDFs.</p>'}`,[{l:'Abbrechen'},{l:'Als Bild auf die Seite',f:()=>bildObjekt(d)},{l:'Als ganze Tafelseite',k:'pri',f:()=>pdfSeiten([d])}])}
+/* PDFs: pdf.js (quelle/pdfjs) zeichnet die Seiten; man wählt aus, welche an die Tafel sollen. */
+let PDFJS=null;
+const pdfLaden=()=>PDFJS||(PDFJS=import('./pdfjs/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='pdfjs/pdf.worker.min.mjs';return m}).catch(e=>{PDFJS=null;throw e}));
+async function pdfSeite(d,n,lang,q){const s=await d.getPage(n),v=s.getViewport({scale:1}),w=s.getViewport({scale:lang/Math.max(v.width,v.height)}),c=document.createElement('canvas');c.width=Math.round(w.width);c.height=Math.round(w.height);
+ try{await s.render({canvas:c,viewport:w}).promise;return c.toDataURL('image/jpeg',q)}finally{c.width=c.height=0;s.cleanup()}}
+async function pdfEinfuegen(f){if(document.getElementById('uebersicht'))return;const pj=await pdfLaden(),ort=new URL('pdfjs/',location.href).href;let auftrag,d;
+ try{auftrag=pj.getDocument({data:new Uint8Array(await f.arrayBuffer()),wasmUrl:ort,standardFontDataUrl:ort,useSystemFonts:true,isEvalSupported:false});d=await auftrag.promise}
+ catch(e){if(e&&e.name==='PasswordException'){toast('Dieses PDF ist mit einem Passwort geschützt.');return}throw e}
+ const N=d.numPages,wahl=new Set(N<=10?Array.from({length:N},(_,i)=>i+1):[1]),u=document.createElement('div');u.id='uebersicht';u.className='pdf';
+ u.innerHTML=`<header><span>PDF einfügen</span><span class="kn"><button data-a="zu">Abbrechen</button>${N>1?'<button data-a="alle"></button>':''}<button data-a="bild">Als Bild auf die Seite</button><button data-a="seiten" class="pri"></button></span></header><div class="gitter">${Array.from({length:N},(_,i)=>`<button data-n="${i+1}"><i></i>Seite ${i+1}</button>`).join('')}</div>`;document.body.appendChild(u);
+ const kn=a=>u.querySelector(`[data-a=${a}]`);let arbeit=false;
+ const malen=()=>{u.querySelectorAll('[data-n]').forEach(b=>{const an=wahl.has(+b.dataset.n);b.classList.toggle('an',an);b.setAttribute('aria-pressed',an)});if(kn('alle'))kn('alle').textContent=wahl.size===N?'Keine auswählen':'Alle auswählen';
+  kn('bild').disabled=arbeit||wahl.size!==1;kn('seiten').disabled=arbeit||!wahl.size;if(!arbeit)kn('seiten').textContent=wahl.size===1?'Als Tafelseite':wahl.size+' Tafelseiten anlegen'};malen();
+ const reihe=[];let laeuft=false;const los=async()=>{if(laeuft)return;laeuft=true;while(reihe.length&&u.isConnected&&!arbeit){const b=reihe.shift();if(!b.sichtbar||b.da)continue;try{b.querySelector('i').style.backgroundImage=`url(${await pdfSeite(d,+b.dataset.n,420,.75)})`;b.da=1}catch(e){console.warn(e)}}laeuft=false};
+ const io=new IntersectionObserver(l=>{for(const e of l){e.target.sichtbar=e.isIntersecting;if(e.isIntersecting&&!e.target.da)reihe.push(e.target)}los()},{root:u.querySelector('.gitter')});u.querySelectorAll('[data-n]').forEach(b=>io.observe(b));
+ const zu=()=>{io.disconnect();u.remove();auftrag.destroy().catch(()=>{})};
+ u.onclick=async e=>{const b=e.target.closest('button');if(!b||b.disabled||(arbeit&&b.dataset.a!=='zu'))return;if(b.dataset.n){const n=+b.dataset.n;wahl.has(n)?wahl.delete(n):wahl.add(n);return malen()}
+  const a=b.dataset.a;if(a==='zu')return zu();if(a==='alle'){if(wahl.size===N)wahl.clear();else for(let i=1;i<=N;i++)wahl.add(i);return malen()}
+  arbeit=true;malen();const l=[...wahl].sort((x,y)=>x-y),r=[];
+  try{for(const n of l){kn('seiten').textContent=`Seite ${r.length+1} von ${l.length} …`;r.push(await pdfSeite(d,n,2000,.85));if(!u.isConnected)return}zu();if(a==='bild')bildObjekt(r[0]);else pdfSeiten(r)}
+  catch(x){console.warn(x);if(u.isConnected){zu();toast('Das PDF konnte nicht gelesen werden.')}}}}
 
 /* Seitenübersicht: Vorschauen erst zeichnen, wenn sie zu sehen sind */
 function uebersicht(){if(TXT_ED)txtFertig();if(FX_ED)formelFertig();const u=document.createElement('div');u.id='uebersicht';let st=null,t='';
