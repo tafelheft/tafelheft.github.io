@@ -93,8 +93,18 @@ h2{font:700 21px Klar;margin:0 0 12px}
 .ut.fertig>.name{color:var(--text)}.ut.an>.name{color:var(--akzent)}
 .chip{min-height:44px;padding:4px 13px;border-radius:12px;background:#fff;border:1.5px solid var(--blass);font-size:15px;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;gap:7px;flex-wrap:wrap}.chip.plus{border-style:dashed;color:var(--dunkel);font-weight:700}
-.zeile{display:flex;align-items:center;gap:16px;width:100%;padding:10px 12px;border-bottom:1px solid #e4eaee;min-height:54px;flex:none}
-.zeile time{width:88px;flex:none;font-weight:700}.zeile b{font-size:18px}.zeile>span{flex:1;min-width:0}
+.monate{display:flex;gap:7px;flex:none;padding:4px 0 14px}
+.monate button{flex:1 1 0;min-width:0;min-height:46px;border-radius:24px;border:2px solid var(--blass);background:#fff;font:clamp(21px,2.5vw,29px)/1 Pompiere;text-align:center;white-space:nowrap}
+.monate button[data-n="12"]{flex:0 0 auto;padding:0 12px}
+.monate button.leer{background:rgba(255,255,255,.35);border-color:transparent}
+.monate button.an{background:var(--reiter);border-color:var(--reiter);color:#fff}
+.register{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--zeilen),auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 26px}
+.register button{display:flex;align-items:baseline;gap:14px;min-width:0;min-height:46px;padding:1px 12px;border-radius:12px}
+.register time{flex:none;min-width:84px;font-weight:700;font-size:17px;color:var(--komm)}
+.register span{flex:1;min-width:0;font:clamp(24px,2.8vw,33px)/1.4 Pompiere;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.register .an{background:var(--hell);color:var(--dunkel)}.register .an time{color:var(--dunkel)}
+.keine{margin:auto;font:clamp(26px,3.2vw,38px)/1.1 Pompiere;color:var(--komm);text-align:center}
+.vorn{margin-top:auto;align-self:flex-end;min-height:44px;padding:0 12px;color:var(--neben);flex:none}
 /* Stundenplan */
 .plan{flex:1;min-height:0;margin:0 20px 18px;background:#fff;border-radius:18px;padding:12px}
 .gitter{display:grid;grid-template-columns:62px repeat(5,minmax(0,1fr));gap:6px;min-height:100%}
@@ -132,7 +142,8 @@ dialog .knopf{background:#f0f4f7}dialog .knopf.voll{background:var(--akzent);col
 #hinweis{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#14282b;color:#fff;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
 #hinweis.an{opacity:1}
 .balken{background:#fff8e2;color:#4d3a00;border-radius:12px;margin:0 20px 8px;padding:8px 14px;display:flex;align-items:center;gap:12px;flex:none}.balken span{flex:1}
-@media(max-width:760px){.haupt .marke{font-size:0;margin-right:4px}.haupt .knopf{padding:0 11px}.start{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto;padding:0 12px 16px}.start>.karte{min-height:auto}
+@media(max-width:760px){.monate{display:grid;grid-template-columns:repeat(6,1fr)}.monate button{min-height:44px}.monate button[data-n="12"]{padding:0}.register{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:minmax(0,1fr)}
+ .haupt .marke{font-size:0;margin-right:4px}.haupt .knopf{padding:0 11px}.start{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto;padding:0 12px 16px}.start>.karte{min-height:auto}
  .heftstart{grid-template-columns:1fr;grid-template-rows:none;overflow:auto;align-content:start}.heftstart>.inhalt{grid-row:auto}.blatt{padding:0 8px 12px 12px}
  .leiste{padding:4px 12px;flex-wrap:wrap}.reiter{width:64px}.reiter button{width:54px}.reiter button.an{width:64px}.gitter{grid-template-columns:46px repeat(5,minmax(0,1fr));gap:4px}.gitter .block{padding:5px;font-size:12px}.gitter .block b{font-size:13px}.plan{margin:0 8px 10px;padding:8px}label.f{flex-wrap:wrap}label.f>span{width:100%}}
 #decke{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(230,235,239,.92);color:#13232f;font-size:20px}

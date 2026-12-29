@@ -69,7 +69,7 @@ async function tafelAuf(id,ziel){if(TAFEL)return;const urls=[],T=TAFEL={id,berei
 function tafelWeg(T){clearTimeout(T.uhr);TAFEL=null;$('tafel').hidden=true;$('tafel').src='about:blank';document.body.classList.remove('an-tafel');T.urls.forEach(u=>URL.revokeObjectURL(u));if(T.los)T.los();zeichnen()}
 async function tafelZu(){const T=TAFEL;if(!T||!T.bereit||T.zu)return;T.zu=true;
  try{await tafelSpeichern(T.id,$('tafel').contentWindow.__tafel.jetztSpeichern())}catch(e){T.zu=false;fehler(e);return}
- ORT={art:'heft',id:T.id,teil:ORT.art==='heft'&&ORT.id===T.id?ORT.teil:'start'};tafelWeg(T);CLOUD.abgleich(T.id)}
+ ORT=ORT.art==='heft'&&ORT.id===T.id?{...ORT}:{art:'heft',id:T.id,teil:'start'};tafelWeg(T);CLOUD.abgleich(T.id)}
 function tafelJetzt(){const T=TAFEL;if(T&&T.bereit&&!T.zu)try{const w=$('tafel').contentWindow;/* offene Textfelder nicht schließen: der Stand ist höchstens 0,4 s alt */if(w.document.activeElement&&w.document.activeElement.matches('textarea,input,[contenteditable]'))return;tafelSpeichern(T.id,w.__tafel.jetztSpeichern()).catch(fehler)}catch(_){}}
 
 /* ---------- Fenster ---------- */
@@ -92,7 +92,7 @@ async function stundeFragen(id,v){const p=klasse(id).plan,a=aktuellesThema(p),au
  return{id:crypto.randomUUID(),datum:r.datum||iso(new Date()),titel:r.titel||(u||t||{}).name||'Stunde',thema:t?t.name:'',unterthema:u?u.name:'',tid:t?t.id:'',uid:u?u.id:'',ord:t?p.themen.indexOf(t):0,fk:f[1],fl:f[2]}}
 const stunden=id=>STUNDEN.get(id)||[];
 const heutige=(id,datum)=>stunden(id).filter(s=>s.datum===datum);
-const letzte=id=>{const l=stunden(id),t=iso(new Date());return l.filter(s=>s.datum<=t).pop()||l[0]||null};
+const letzte=id=>{const l=stunden(id),t=iso(new Date());return l.filter(s=>s.datum&&s.datum<=t).reduce((a,s)=>a&&a.datum>s.datum?a:s,null)||l[0]||null};
 /* Stundenplan angetippt: das Tafelbild dieser Stunde öffnen, sonst anlegen */
 async function blockAuf(id,datum,nr){const s=heutige(id,datum)[nr];if(s)return tafelAuf(id,{seite:s.seite});neueStunde(id,{datum})}
 async function neueStunde(id,v){const l=letzte(id),st=await stundeFragen(id,Object.assign({letzte:!!l&&!v.ut},v));if(st==='letzte')tafelAuf(id,{seite:l.seite});else if(st)tafelAuf(id,{neu:st})}
@@ -178,9 +178,18 @@ function heftStart(k){const p=k.plan,w=WORT[p.sprache]||WORT.de,akt=aktuellesThe
 function themaTeil(k,t){const p=k.plan,chip=s=>`<button class="chip" data-t="seite" data-id="${k.id}" data-n="${s.seite}">${h([kurzDatum(s.datum),s.titel].filter(Boolean).join(' '))}</button>`,ids=new Set(t.unterthemen.map(u=>u.id)),rest=stunden(k.id).filter(s=>s.tid===t.id&&!ids.has(s.uid));
  return schwung(p.schriftUeberschrift,t.name,'titel')+`</div><section class="karte thema rolle">${t.unterthemen.map(u=>`<div class="ut ${u.aktuell?'an':u.erledigt?'fertig':''}"><button class="kr" data-t="haken" data-u="${u.id}" aria-label="${h(u.name)} abhaken">${u.erledigt&&!u.aktuell?'<svg class="s" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L21 5"/></svg>':''}</button><span class="name">${h(u.name)}</span><span class="chips">${stunden(k.id).filter(s=>s.uid===u.id).map(chip).join('')}<button class="chip plus" data-t="neueStunde" data-id="${k.id}" data-ut="${t.id}|${u.id}">+ Stunde</button></span></div>`).join('')}
  ${rest.length?`<div class="ut"><span class="name">Weitere Stunden</span><span class="chips">${rest.map(chip).join('')}</span></div>`:''}${t.unterthemen.length||rest.length?'':'<p class="neben">Noch keine Unterthemen. Du kannst sie unter „Bearbeiten“ eintragen.</p>'}</section>`}
-function stundenTeil(k){const l=[...stunden(k.id)].reverse(),p=k.plan;
- return schwung(p.schriftUeberschrift,'Alle Stunden','titel')+`</div><section class="karte thema rolle">${l.map(s=>{const t=p.themen.find(x=>x.id===s.tid),u=t&&t.unterthemen.find(x=>x.id===s.uid);return`<button class="zeile" data-t="seite" data-id="${k.id}" data-n="${s.seite}"><time>${kurzDatum(s.datum)}</time><span><b>${h(s.titel)}</b><br><span class="neben">${h([t&&t.name,u&&u.name].filter(Boolean).join(' › '))}</span></span><span class="neben" style="flex:none">${s.seiten===1?'1 Seite':s.seiten+' Seiten'}</span></button>`}).join('')||'<p class="neben">Noch keine Stunden.</p>'}
- <button class="zeile" data-t="seite" data-id="${k.id}" data-n="0"><time></time><span>Tafel von vorn öffnen</span></button></section>`}
+/* „Alle Stunden“ wie in der iPad-App: oben die Monate des Schuljahrs (August bis Juli), darunter die Stunden des Monats in zwei Spalten */
+const MONATE={de:['Januar Februar März April Mai Juni Juli August September Oktober November Dezember','Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez'],da:['Januar Februar Marts April Maj Juni Juli August September Oktober November December','Jan Feb Mar Apr Maj Jun Jul Aug Sep Okt Nov Dec'],fr:['Janvier Février Mars Avril Mai Juin Juillet Août Septembre Octobre Novembre Décembre','Janv Févr Mars Avr Mai Juin Juil Août Sept Oct Nov Déc'],en:['January February March April May June July August September October November December','Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'],la:['Ianuarius Februarius Martius Aprilis Maius Iunius Iulius Augustus September October November December','Ian Feb Mar Apr Mai Iun Iul Aug Sep Oct Nov Dec']};
+/* Platz im Schuljahr: 0 = August … 11 = Juli; 12 = ohne Datum oder aus einem anderen Schuljahr */
+function monatsPlatz(p,datum){const m=/^(\d{4})-(\d{2})/.exec(datum||''),b=+String(p.schuljahr).slice(0,4),h=new Date(),j=b>2000?b:h.getFullYear()-(h.getMonth()<7?1:0),i=m?(m[1]-j)*12+ +m[2]-8:12;return i>=0&&i<12?i:12}
+function stundenTeil(k){const p=k.plan,f=Array.from({length:13},()=>[]),[lang,kurz]=(MONATE[p.sprache]||MONATE.de).map(x=>x.split(' ')),akt=letzte(k.id);
+ for(const s of stunden(k.id))f[monatsPlatz(p,s.datum)].push(s);
+ f.forEach(l=>l.sort((a,b)=>a.datum===b.datum?a.seite-b.seite:(a.datum||'9')<(b.datum||'9')?-1:1));
+ let m=ORT.monat;if(m==null||m===12&&!f[12].length){m=monatsPlatz(p,iso(new Date()));if(!f[m].length&&akt)m=monatsPlatz(p,akt.datum);if(m===12&&!f[12].length)m=0}
+ const name=i=>i===12?'Weitere':lang[(i+7)%12],l=f[m];
+ return schwung(p.schriftUeberschrift,m===12?'Weitere Stunden':name(m),'titel')+`</div><div class="monate">${f.map((x,i)=>i===12&&!x.length?'':`<button class="${i===m?'an':x.length?'':'leer'}" data-t="monat" data-n="${i}" aria-label="${name(i)}"${i===m?' aria-current="true"':''}>${i===12?'Weitere':kurz[(i+7)%12]}</button>`).join('')}</div>
+ <section class="karte thema rolle">${l.length?`<div class="register" style="--zeilen:${Math.max(8,Math.ceil(l.length/2))}">${l.map(s=>`<button class="${s===akt?'an':''}" data-t="seite" data-id="${k.id}" data-n="${s.seite}"><time>${m===12?langDatum(s.datum):kurzDatum(s.datum)}</time><span>${h(s.titel)}</span></button>`).join('')}</div>`:`<p class="keine">${stunden(k.id).length?'In diesem Monat gibt es keine Stunden.':'Noch keine Stunden.'}</p>`}
+ <button class="vorn" data-t="seite" data-id="${k.id}" data-n="0">Tafel von vorn öffnen</button></section>`}
 
 const klein=(t,a,zeichen,name,mehr='')=>`<button class="klein ${mehr}" data-t="${t}" ${a} aria-label="${name}" title="${name}">${zeichen}</button>`;
 function bearbSeite(k){const p=k.plan,feld=(n,t,s)=>`<label class="f"><span>${t}</span>${s||`<input data-p="${n}" value="${h(p[n])}" autocomplete="off">`}</label>`,aus=(n,l)=>wahl('',l,p[n]).replace('<select','<select data-p="'+n+'"');
@@ -205,7 +214,7 @@ function einstSeite(){const c=CLOUD.zustand(),D=[['dropbox','Dropbox'],['onedriv
 const tausch=(l,i,j)=>{if(l[i]&&l[j])[l[i],l[j]]=[l[j],l[i]]};
 async function geaendert(k){await klasseSichern(k);zeichnen()}
 const TUN={
- gehe:d=>{ORT={art:d.a};PLANBEARB=false;zeichnen()},heft:d=>{ORT={art:'heft',id:d.id,teil:'start'};zeichnen()},teil:d=>{ORT.teil=d.a;zeichnen()},bearb:d=>{ORT={art:'bearb',id:d.id};zeichnen()},
+ gehe:d=>{ORT={art:d.a};PLANBEARB=false;zeichnen()},heft:d=>{ORT={art:'heft',id:d.id,teil:'start'};zeichnen()},teil:d=>{ORT.teil=d.a;delete ORT.monat;zeichnen()},monat:d=>{ORT.monat=+d.n;zeichnen()},bearb:d=>{ORT={art:'bearb',id:d.id};zeichnen()},
  klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),schueler:(d,k)=>schuelerFenster(k),sichern:d=>d.id?dateiSichern([d.id]):dateiSichern(aktive().map(k=>k.id),true),
  block:d=>blockAuf(d.id,d.d,+d.n),seite:d=>tafelAuf(d.id,{seite:+d.n}),neueStunde:d=>neueStunde(d.id,{datum:iso(new Date()),ut:d.ut}),
  haken:async(d,k)=>{for(const t of k.plan.themen)for(const u of t.unterthemen)if(u.id===d.u){u.erledigt=!u.erledigt;u.aktuell=false}await geaendert(k)},

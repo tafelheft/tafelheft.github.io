@@ -304,7 +304,7 @@ let pages=[{bg:'karo',img:null,strokes:[]}],cur=0,hist=[],act=null,penSeen=false
 try{const d=JSON.parse(tafelSpeicher.getItem(KEY)||'null');if(d&&Array.isArray(d.pages)&&d.pages.length){try{TM.bereit(d)}catch(_){}pages=d.pages;WEG=d.weg||{};if(d.bilder)BILDER=d.bilder;BILDER_AUS_DATEIEN=!!d.bilderAusDateien;cur=Math.min(d.cur||0,pages.length-1);if(d.S){const g=Object.assign({},S.geo,d.S.geo),m=Object.assign({},S.cmp,d.S.cmp),pr=Object.assign({},S.pr,d.S.pr);S=Object.assign(S,d.S,{geo:g,cmp:m,pr})}}}catch(e){}
 /* App-Einstellung „Nur der Stift zeichnet“ (Standard an, Wunsch Nutzer 19.12.) gilt für alle Klassen. */
 if(typeof window.TAFEL_NUR_STIFT==='boolean')S.penOnly=window.TAFEL_NUR_STIFT;
-const imgs=new Map(),bildCache=new Map();
+const imgs=new Map(),bildCache=new Map();/* beide vor dem ersten Zeichnen (tmShow();fit();), sonst öffnet eine Seite mit eingefügtem Bild nicht */
 function bildQuelle(img){return img&&img.startsWith('bild:')?BILDER[img.slice(5)]||null:img}
 function im(p){const src=bildQuelle(p.img);if(!src)return null;let i=imgs.get(src);if(!i){i=new Image();i.onload=()=>{if(pages[cur]===p)render()};i.src=src;imgs.set(src,i);if(imgs.size>12)imgs.delete(imgs.keys().next().value)}return i.complete&&i.naturalWidth?i:null}
 const H_=i=>hist[i]||(hist[i]={u:[],r:[]});
@@ -1227,7 +1227,6 @@ function stundenListe(){const r=[];let k=-1;pages.forEach((p,i)=>{if(p.st){r.pus
 /* ---------- Bilder und PDFs (18.12.2026) ----------
    Bild = Objekt auf der Seite, mit dem Lasso verschieb- und skalierbar (Seitenverhältnis bleibt). Ganze PDF-Seiten werden
    Seitenhintergrund (p.img). Die App liefert die Bilder fertig verkleinert als JPEG-dataURL (__tafel.bildEinfuegen / pdfSeiten). */
-
 function bildImg(id){const d=BILDER[id];if(!d)return null;let i=bildCache.get(id);if(!i||i.src!==d){i=new Image();i.onload=()=>{try{render()}catch(_){}};i.src=d;bildCache.set(id,i)}return i.complete&&i.naturalWidth?i:null}
 /* Phase 5.2: Jedes Bild ist eine eigene Datei im Klassenordner (bilder/<id>.jpg). Die Tafel meldet neue Bilder sofort an die App
    (webkit.messageHandlers.bild); tafel.json enthält nur Verweise. Beim Laden liefert die App die Bilder mit (d.bilder, d.bilderAusDateien). */
