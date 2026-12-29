@@ -278,11 +278,11 @@ const FUSS=56;let fitT=0,fitRaf=0;
 let BASE=1,BOX=[1,1],GROSS=false,boxGross=false;
 /* fit(true) = schnell beim Ziehen (nur Anzeigegröße, Bild wird mitskaliert); 150 ms nach dem Loslassen einmal scharf neu zeichnen */
 function fit(nurCss){const clean=document.body.classList.contains('clean');if(!clean)layout();let w,h;
- if(clean){$('stage').style.height='';const r=$('stage').getBoundingClientRect();w=r.width;h=r.height}else{w=innerWidth;h=innerHeight-$('top').offsetHeight-FUSS}
+ if(clean){$('stage').style.height='';const r=$('stage').getBoundingClientRect();w=r.width;h=r.height}else{w=document.documentElement.clientWidth;h=document.documentElement.clientHeight-$('top').offsetHeight-FUSS}
  if(w/h>W/H)w=h*W/H;else h=w*H/W;
  if(clean)$('stage').style.marginTop='';else{$('stage').style.height=h+'px';
   /* Split Screen: Seite senkrecht mittig zwischen Menü und unterem Rand (Platz für die Zoom-Pille bleibt frei) */
-  const frei=innerHeight-$('top').offsetHeight-h;$('stage').style.marginTop=Math.max(0,Math.min(frei/2,frei-FUSS))+'px'}if(w/h>W/H)w=h*W/H;else h=w*H/W;
+  const frei=document.documentElement.clientHeight-$('top').offsetHeight-h;$('stage').style.marginTop=Math.max(0,Math.min(frei/2,frei-FUSS))+'px'}if(w/h>W/H)w=h*W/H;else h=w*H/W;
  /* In der App füllt das WebView den ganzen Bereich unter der Kopfzeile. Die Seite liegt bei 100 % genau da, wo die App sie
     vorher hingesetzt hat (gleiche Rechnung wie TafelBildschirm.seitenRahmen: volle Breite, unten Platz für den Fuß). */
  let bl=null,bt=0;if(window.TAFEL_EINGEBETTET){const r=$('stage').getBoundingClientRect();w=Math.min(r.width,Math.max(1,r.height-FUSS)*W/H);h=w*H/W;const rest=r.height-h;bl=(r.width-w)/2;bt=Math.max(0,Math.min(rest/2,rest-FUSS))}
@@ -748,20 +748,21 @@ addEventListener('keydown',e=>{if($('dlg').classList.contains('on')){if(e.key===
  else if(k==='s')tool('lasso');
  else if(k==='p')tool('pen');else if(k==='m')tool('hl');else if(k==='r')tool('erase');else if(k==='l')tool('laser');else if(k==='g')togGeo();else if(k==='z')togCmp()});
 
-{const ro=new ResizeObserver(()=>{if(!fitRaf)fitRaf=requestAnimationFrame(()=>{fitRaf=0;fit(true)})});ro.observe(document.body);ro.observe($('top'))}
+{const ro=new ResizeObserver(()=>{if(!fitRaf)fitRaf=requestAnimationFrame(()=>{fitRaf=0;fit(true)})});ro.observe(document.body);ro.observe($('top'));
+ const neu=()=>{if(!act)fit()};for(const e of ['resize','pageshow','focus','orientationchange'])addEventListener(e,neu);document.addEventListener('visibilitychange',neu);if(window.visualViewport)visualViewport.addEventListener('resize',neu);for(const ms of [100,400,1000,2500])setTimeout(neu,ms)}
 tmShow();fit();
 
 /* ---------- Menü (App-Design) ----------
    Anordnung nach Breite: ab 1100 px eine Zeile (Vollbild), darunter zwei Zeilen (Split Screen).
    Seiten-Pille wandert dabei zwischen Kopf (schmal) und Fuß (Vollbild). */
-function layout(){const s=innerWidth<1180;document.body.classList.toggle('schmal',s);const n=$('navP'),ziel=s?$('top'):$('foot');if(n.parentNode!==ziel)ziel.insertBefore(n,ziel.firstChild);
- const tp=$('toolsP');tp.style.zoom='';const frei=innerWidth-(s?16:$('heftP').offsetWidth+$('beamP').offsetWidth+64);if(tp.offsetWidth>frei)tp.style.zoom=(frei/tp.offsetWidth).toFixed(3)}
+function layout(){const s=document.documentElement.clientWidth<1180;document.body.classList.toggle('schmal',s);const n=$('navP'),ziel=s?$('top'):$('foot');if(n.parentNode!==ziel)ziel.insertBefore(n,ziel.firstChild);
+ const tp=$('toolsP');tp.style.zoom='';const frei=document.documentElement.clientWidth-(s?16:$('heftP').offsetWidth+$('beamP').offsetWidth+64);if(tp.offsetWidth>frei)tp.style.zoom=(frei/tp.offsetWidth).toFixed(3)}
 function menuUi(){const t=S.tool,ck=t==='lasso'?'pen':t,cs=COL[ck],f=$('farbB');
  f.querySelector('.fdot').style.display=cs?'':'none';if(cs)f.querySelector('.fdot').style.background=cs[S.col[ck]];
  const hasSz=t!=='laser'&&t!=='lasso',bar=f.querySelector('.fbar');bar.style.display=hasSz?'':'none';if(hasSz)bar.style.height=[3,6,10][S.sz[t]]+'px';
  f.querySelector('.ftxt').textContent=t==='laser'?(S.lz==='linie'?'Linie':'Punkt'):t==='erase'?(S.er==='pixel'?'Teile':'Strich'):'';
  if(!$('pop').hidden)popPos();zustandSenden()}
-function popPos(){const b=$('farbB').getBoundingClientRect(),p=$('pop'),w=p.offsetWidth,x=Math.max(8,Math.min(innerWidth-w-8,b.left+b.width/2-60));
+function popPos(){const b=$('farbB').getBoundingClientRect(),p=$('pop'),w=p.offsetWidth,x=Math.max(8,Math.min(document.documentElement.clientWidth-w-8,b.left+b.width/2-60));
  p.style.left=x+'px';p.style.top=(b.bottom+14)+'px';p.querySelector('.pfeil').style.left=(b.left+b.width/2-x-8)+'px'}
 function zu(){$('pop').hidden=true;$('menu').hidden=true}
 $('farbB').onclick=e=>{e.stopPropagation();const p=$('pop'),war=!p.hidden;zu();if(!war){p.hidden=false;popPos()}};
@@ -782,7 +783,7 @@ $('more').onclick=e=>{e.stopPropagation();const m=$('menu'),war=!m.hidden;zu();i
  const L=menuItems();m.innerHTML=L.map((x,i)=>x?`<button role="menuitem" data-i="${i}" class="${x.cls}">${x.svg}${esc(x.txt)}</button>`:'<div class="trenn"></div>').join('');
  m.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;zu();L[+b.dataset.i].f()};
  m.hidden=false;const r=$('more').getBoundingClientRect(),tp=$('toolsP').getBoundingClientRect();
- m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.right+20-m.offsetWidth))+'px';m.style.top=(tp.bottom+10)+'px'};
+ m.style.left=Math.max(8,Math.min(document.documentElement.clientWidth-m.offsetWidth-8,r.right+20-m.offsetWidth))+'px';m.style.top=(tp.bottom+10)+'px'};
 $('heftB').onclick=()=>toast('Die Heft-Übersicht kommt in Phase 4.');
 $('beamB').onclick=()=>bmDlg();
 /* Beamer-Anzeige: kein Dauer-Takt mehr (Strom sparen). Die App setzt window.__beamerAn; das schaltet Anzeige und Beamer-Takt. */
@@ -1491,7 +1492,7 @@ if(window.TAFEL_BEAMER){
 </style>
 <button id="testl_auf">Testliste</button>
 <div id="testl" hidden role="dialog" aria-label="Testliste"><div>
-<h1>Tafel-Test</h1>
+<h1>Tafel-Test <span class="k">Fassung 2</span></h1>
 <p class="k">Nur zum Ausprobieren. Was du schreibst, bleibt auf diesem Gerät und wird nirgends hochgeladen. Bitte keine Namen von Schülern aufschreiben.</p>
 <h2>Dieses Gerät</h2>
 <div class="z"><span>Vom Home-Bildschirm geöffnet</span><b id="t_home"></b></div>
