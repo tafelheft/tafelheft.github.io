@@ -1,7 +1,7 @@
-/* Hält die Testseite ohne Internet bereit. Nur Dateien aus diesem Ordner. */
-const FACH='tafel-test-2',DATEIEN=['./','index.html','tafel-mischen.js','manifest.webmanifest',
- ...['SourceSans3-Regular','SourceSans3-Bold','PlaywriteDEGrund','PatrickHand-Regular','Caveat'].map(n=>'Schriften/'+n+'.ttf')];
-self.addEventListener('install',e=>e.waitUntil(caches.open(FACH).then(c=>c.addAll(DATEIEN)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('tafel-test-')&&n!==FACH).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
- e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok){const k=r.clone();caches.open(FACH).then(c=>c.put(e.request,k))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});
+/* Hält die App ohne Internet bereit. Liste und Fassung setzt bauen-app.py ein. */
+const FACH='tafelheft-1-403965b6',DATEIEN=["./", "Schriften/Caveat.ttf", "Schriften/MsMadi-Regular.ttf", "Schriften/PatrickHand-Regular.ttf", "Schriften/PlaywriteDEGrund.ttf", "Schriften/Pompiere-Regular.ttf", "Schriften/SourceSans3-Bold.ttf", "Schriften/SourceSans3-Regular.ttf", "app.css", "app.js", "cloud.js", "daten.js", "index.html", "konfig.js", "manifest.webmanifest", "mathjax-tex-svg-full.js", "symbol-180.png", "symbol-192.png", "symbol-512.png", "symbole.js", "tafel-mischen.js", "tafel.html", "zip.js"];
+self.addEventListener('install',e=>e.waitUntil(caches.open(FACH).then(c=>Promise.all(DATEIEN.map(d=>fetch(d,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(d);return c.put(d,r)})))).then(()=>caches.keys()).then(k=>{/* alte Testfassung sofort ablösen */if(k.some(n=>n.startsWith('tafel-test-')))return self.skipWaiting()})));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>/^tafel(heft|-test)-/.test(n)&&n!==FACH).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('message',e=>{if(e.data==='neu')self.skipWaiting()});
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;
+ u.search=u.hash='';e.respondWith(caches.open(FACH).then(c=>c.match(u.href)).then(r=>r||fetch(e.request)))});
