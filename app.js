@@ -271,7 +271,8 @@ async function stillErneuern(){try{const n=TIPPS,adr=await CLOUD.stillAdresse(()
   setTimeout(()=>{if($('decke')){window.stop();deckeWeg();CLOUD.abgleich()}},12000);location.href=adr;return true}catch(e){console.warn('Stille Anmeldung:',e.message);deckeWeg();return false}}
 
 /* ---------- Start ---------- */
-(async()=>{try{
+(async()=>{/* hilfe.js lädt nach dieser Datei: erst anfangen, wenn alles da ist */if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+ try{
   /* Im privaten Modus nimmt Safari keine Bilder an: lieber gleich sagen */
   await DB.setze('bilder',new Blob(['x']),'_probe');await DB.weg('bilder','_probe');
   for(const k of await DB.alle('klassen'))KLASSEN.push(Object.assign(k,{plan:planBereit(k.plan)}));
