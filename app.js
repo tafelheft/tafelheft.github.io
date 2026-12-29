@@ -24,7 +24,7 @@ const aktuellesThema=p=>p.themen.find(t=>t.unterthemen.some(u=>u.aktuell))||p.th
 async function klasseSichern(k){geandert();k.geaendert=Math.max(Date.now(),(k.geaendert||0)+1);await DB.setze('klassen',k);baldAbgleichen()}
 async function planSichern(){geandert();PLAN.geaendert=Math.max(Date.now(),(PLAN.geaendert||0)+1);await DB.setze('werte',PLAN,'stundenplan');baldAbgleichen()}
 let abT=0;function baldAbgleichen(){clearTimeout(abT);abT=setTimeout(()=>CLOUD.abgleich(),15000)}
-const APP={klasse,klassenAlle:()=>KLASSEN,stundenplan:()=>PLAN,cloudGeaendert:()=>{wolkeNeu();if(ORT.art==='einst'&&!$('frage').open)zeichnen();
+const APP={klasse,klassenAlle:()=>KLASSEN,stundenplan:()=>PLAN,cloudGeaendert:()=>{wolkeNeu();if(!CLOUD.zustand().laeuft)pdfBald();if(ORT.art==='einst'&&!$('frage').open)zeichnen();
   /* Startseite: Hinweis „neu anmelden“ zeigen oder wegnehmen */else if(ORT.art==='start'&&(CLOUD.zustand().fehler==='anmelden')!==!!document.querySelector('[data-t="anmelden"]'))neuZeichnen()},
  klasseUebernehmen:async j=>{const k={id:j.id,plan:planBereit(j.plan),geaendert:j.geaendert||0};if(j.geloescht)k.geloescht=j.geloescht;const i=KLASSEN.findIndex(x=>x.id===k.id);
   if(k.geloescht&&TAFEL&&TAFEL.id===k.id)throw new CloudFehler('spaeter');
@@ -77,7 +77,7 @@ function frage(titel,innen,knoepfe){const d=$('frage');return new Promise(ja=>{
  d.innerHTML=`<form method="dialog"><h2>${h(titel)}</h2>${innen}<div class="ende">${knoepfe.map((k,i)=>`<button type="${k.art==='voll'?'submit':'button'}" class="knopf ${k.art||''}" data-w="${i}">${h(k.t)}</button>`).join('')}</div></form>`;
  const f=d.firstChild,fertig=i=>{const w={};for(const x of f.elements)if(x.name)w[x.name]=x.type==='checkbox'?x.checked:x.value.trim();d.onclose=null;if(d.open)d.close();ja(i<0?null:Object.assign(w,{wahl:knoepfe[i].w}))};
  f.onsubmit=e=>{e.preventDefault();fertig(knoepfe.findIndex(k=>k.art==='voll'))};
- f.onclick=e=>{const b=e.target.closest('[data-w]');if(b&&b.type==='button')fertig(+b.dataset.w)};d.onclose=()=>ja(null);d.showModal()})}
+ f.onclick=e=>{const b=e.target.closest('[data-w]');if(b&&b.type==='button')fertig(+b.dataset.w)};/* das Schließen des vorigen Fensters meldet sich verspätet: nur zählen, wenn dieses wirklich zu ist */d.onclose=()=>{if(!d.open)ja(null)};d.showModal()})}
 const sicher=async(t,text,knopf)=>{const r=await frage(t,`<p>${h(text)}</p>`,[{t:'Abbrechen',w:0},{t:knopf,w:1,art:'rot'}]);return!!(r&&r.wahl)};
 const wahl=(name,l,an)=>`<select name="${name}">${l.map(([w,t])=>`<option value="${h(w)}"${w===an?' selected':''}>${h(t)}</option>`).join('')}</select>`;
 async function klasseAnlegen(){const r=await frage('Neue Klasse',`<label class="f"><span>Name</span><input name="kurs" required placeholder="z. B. Mathe 7b" autocomplete="off"></label><label class="f"><span>Schuljahr</span><input name="jahr" value="${schuljahr()}" autocomplete="off"></label><label class="f"><span>Farbe</span>${wahl('farbe',Object.entries(FARBEN).map(([k,f])=>[k,f[0]]),'graublau')}</label><label class="f"><span>Sprache im Heft</span>${wahl('sprache',Object.entries(SPRACHEN),'de')}</label>`,[{t:'Abbrechen',w:0},{t:'Anlegen',w:1,art:'voll'}]);
@@ -124,9 +124,11 @@ async function dateiSichern(ids,alles){let r,ohneBild=0;try{hinweis('Die Datei w
   const z=await ZIP.schreiben(l,x=>hinweis(`Die Datei wird vorbereitet … ${Math.round(x*100)} %`)),name=alles?'Tafelheft Sicherung.zip':`Tafelheft ${[...namen][0]} ${iso(new Date())}.zip`;r=new File([z],name,{type:'application/zip'});
   /* sie ersetzt gleich die alte: vorher nachsehen, ob sie vollständig ist */if((await ZIP.inhalt(r)).length!==l.length)throw new Error('Die Sicherung ist unvollständig. Bitte noch einmal versuchen.')}catch(e){return fehler(e)}
  const a=await frage('Die Sicherung ist fertig',`<p>${ids.length===1?'Eine Klasse':ids.length+' Klassen'}, ${(r.size/1e6).toFixed(1).replace('.',',')} MB</p>${alles&&EINST.gesichert&&ids.length<EINST.gesichert.n?`<p><b>Achtung:</b> In der letzten Sicherung waren ${EINST.gesichert.n} Klassen. Ersetze sie nur, wenn das so stimmt.</p>`:''}${ohneBild?`<p><b>Achtung:</b> ${ohneBild===1?'Ein Bild fehlt':ohneBild+' Bilder fehlen'} auf diesem Gerät und damit auch in der Datei.</p>`:''}<ol><li>Tippe unten auf „Sichern“.</li><li>Wähle „In Dateien sichern“.</li><li>Wähle einen Ordner: auf dem iPad, in deiner Online-Dateiablage oder auf einem USB-Stick.</li>${alles?'<li>Fragt das iPad nach der alten Datei, tippe auf „Ersetzen“.</li>':''}</ol><p class="neben">Online-Dateiablage der Schule: Öffne „Persönlicher Speicher“ und darin einen Ordner, zum Beispiel „Dokumente“. Direkt in „Persönlicher Speicher“ geht es nicht.</p>`,[{t:'Abbrechen',w:0},{t:'Sichern',w:1,art:'voll'}]);if(!a||!a.wahl)return;
- const gemerkt=async()=>{if(!alles)return;EINST.gesichert={zeit:Date.now(),n:ids.length};delete EINST.offen;await DB.setze('werte',EINST,'einst');hinweis('Gesichert.');neuZeichnen()};
- if(navigator.canShare&&navigator.canShare({files:[r]}))try{await navigator.share({files:[r]});return gemerkt()}catch(e){if(e.name==='AbortError')return}
- const u=URL.createObjectURL(r),l=document.createElement('a');l.href=u;l.download=r.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return gemerkt()}
+ if(await dateiTeilen(r)&&alles){EINST.gesichert={zeit:Date.now(),n:ids.length};delete EINST.offen;await DB.setze('werte',EINST,'einst');hinweis('Gesichert.');neuZeichnen()}}
+/* Teilen-Menü, sonst Download. false = abgebrochen */
+async function dateiTeilen(r){
+ if(navigator.canShare&&navigator.canShare({files:[r]}))try{await navigator.share({files:[r]});return true}catch(e){if(e.name==='AbortError')return false}
+ const u=URL.createObjectURL(r),l=document.createElement('a');l.href=u;l.download=r.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
 async function dateiHolen(datei){try{hinweis('Die Datei wird gelesen …');const e=await ZIP.inhalt(datei),f=[];
   for(const x of e){if(!/(^|\/)jahresplan\.json$/.test(x.name)||x.name.startsWith('__MACOSX'))continue;f.push({pfad:x.name.slice(0,-15),plan:planBereit(JSON.parse(new TextDecoder().decode(await ZIP.daten(x,datei))))})}
   if(!f.length)throw new Error('In dieser Datei sind keine Klassen aus Tafelheft.');
@@ -165,7 +167,7 @@ function planSeite(){const f=SP.fenster(PLAN),w=SP.woche(PLAN,WOCHE),hier=iso(ne
 function heftSeite(k){const p=k.plan,teil=ORT.teil,ti=p.themen.findIndex(t=>t.id===teil),t=p.themen[ti];if(!t&&teil!=='stunden')ORT.teil='start';
  const r=[['start','Startseite',symbol('haus')],['stunden','Alle Stunden',symbol('kalender')],...p.themen.map((x,i)=>[x.id,x.name,themaSymbol(p,i)])];
  let innen;if(t)innen=themaTeil(k,t);else if(teil==='stunden')innen=stundenTeil(k);else innen=heftStart(k);
- return`<nav class="leiste"><button class="knopf" data-t="gehe" data-a="start">‹ Alle Klassen</button><span class="luecke"></span><button class="knopf voll" data-t="neueStunde" data-id="${k.id}">Neue Stunde</button><button class="knopf" data-t="bearb" data-id="${k.id}">Bearbeiten</button></nav>
+ return`<nav class="leiste"><button class="knopf" data-t="gehe" data-a="start">‹ Alle Klassen</button><span class="luecke"></span>${stunden(k.id).length?'<button class="knopf" data-t="schueler">Für Schüler</button>':''}<button class="knopf voll" data-t="neueStunde" data-id="${k.id}">Neue Stunde</button><button class="knopf" data-t="bearb" data-id="${k.id}">Bearbeiten</button></nav>
  <div class="heft"><div class="blatt">${innen}</div><div class="reiter">${r.map(x=>`<button class="${x[0]===ORT.teil?'an':''}" data-t="teil" data-a="${x[0]}" aria-label="${h(x[1])}" title="${h(x[1])}">${x[2]}</button>`).join('')}</div></div>`}
 function heftStart(k){const p=k.plan,w=WORT[p.sprache]||WORT.de,akt=aktuellesThema(p),hier=iso(new Date()),s=heutige(k.id,hier)[0]||letzte(k.id);let n=0;
  const kl=p.klausuren.map(x=>{if(!x.titel)n++;return Object.assign({name:x.titel||`${n}. ${p.pruefung}`},x)}).filter(x=>!x.datum||x.datum>=hier).sort((a,b)=>(a.datum||'9')<(b.datum||'9')?-1:1),mon=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
@@ -204,7 +206,7 @@ const tausch=(l,i,j)=>{if(l[i]&&l[j])[l[i],l[j]]=[l[j],l[i]]};
 async function geaendert(k){await klasseSichern(k);zeichnen()}
 const TUN={
  gehe:d=>{ORT={art:d.a};PLANBEARB=false;zeichnen()},heft:d=>{ORT={art:'heft',id:d.id,teil:'start'};zeichnen()},teil:d=>{ORT.teil=d.a;zeichnen()},bearb:d=>{ORT={art:'bearb',id:d.id};zeichnen()},
- klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),sichern:d=>d.id?dateiSichern([d.id]):dateiSichern(aktive().map(k=>k.id),true),
+ klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),schueler:(d,k)=>schuelerFenster(k),sichern:d=>d.id?dateiSichern([d.id]):dateiSichern(aktive().map(k=>k.id),true),
  block:d=>blockAuf(d.id,d.d,+d.n),seite:d=>tafelAuf(d.id,{seite:+d.n}),neueStunde:d=>neueStunde(d.id,{datum:iso(new Date()),ut:d.ut}),
  haken:async(d,k)=>{for(const t of k.plan.themen)for(const u of t.unterthemen)if(u.id===d.u){u.erledigt=!u.erledigt;u.aktuell=false}await geaendert(k)},
  woche:d=>{WOCHE=+d.n?plusTage(WOCHE,+d.n):montag(new Date());zeichnen()},planBearb:()=>{ORT={art:'plan'};PLANBEARB=true;zeichnen()},planFertig:()=>{PLANBEARB=false;zeichnen()},
@@ -226,6 +228,7 @@ const TUN={
  linkNeu:(d,k)=>{k.plan.links.push({id:neueId(),titel:'',url:'',symbol:''});return geaendert(k)},linkWeg:(d,k)=>{k.plan.links.splice(d.i,1);return geaendert(k)},
  farbe:async(d,k)=>{k.plan.farbschema=d.a;await geaendert(k)},
  klasseWeg:async d=>{const k=klasse(d.id),c=CLOUD.zustand().dienst;if(!await sicher(k.plan.kurs+' löschen?',`Alle ${stunden(k.id).length} Stunden dieser Klasse werden von diesem Gerät gelöscht. Das lässt sich hier nicht rückgängig machen.${c?' Auch auf deinen anderen verbundenen Geräten verschwindet die Klasse. Die Dateien in deinem Cloud-Speicher bleiben liegen.':' Sichere die Klasse vorher als Datei, wenn du sie vielleicht noch brauchst.'}`,'Endgültig löschen'))return;
+  if(k.plan.schuelerPdf&&k.plan.schuelerPdf.an&&c==='dropbox')await linkAus(k);
   k.geloescht=Date.now();k.geaendert=Math.max(Date.now(),k.geaendert+1);await DB.klasseLeeren(k);STUNDEN.delete(k.id);ORT={art:'start'};zeichnen();baldAbgleichen()},
  anmelden:async d=>{if(d.d==='nextcloud'){const r=await frage('Nextcloud verbinden','<p>Erstelle in Nextcloud unter „Einstellungen → Sicherheit“ ein <b>App-Passwort</b> und trage es hier ein, nicht dein normales Passwort.</p><label class="f"><span>Adresse</span><input name="a" required placeholder="cloud.meine-schule.de" autocapitalize="off" inputmode="url"></label><label class="f"><span>Benutzername</span><input name="n" required autocapitalize="off" autocomplete="username"></label><label class="f"><span>App-Passwort</span><input name="k" type="password" required autocomplete="off"></label>',[{t:'Abbrechen',w:0},{t:'Verbinden',w:1,art:'voll'}]);if(!r||!r.wahl)return;hinweis('Verbindung wird geprüft …');await CLOUD.nextcloudAnmelden(r.a,r.n,r.k);hinweis('Verbunden.');zeichnen();return CLOUD.abgleich(null,true)}
   location.href=await CLOUD.anmeldeAdresse(d.d)},
@@ -244,7 +247,8 @@ $('app').addEventListener('change',e=>{const x=e.target,d=x.dataset,k=ORT.id&&kl
  await klasseSichern(k);if(neu)zeichnen()})().catch(fehler)});
 $('dateiwahl').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)dateiHolen(f)};
 /* Themen-Namen in den Kopfzeilen beim Öffnen auffrischen */
-{const _b=TH.bereit;TH.bereit=()=>{_b();const T=TAFEL;if(!T||!T.start)return;const p=klasse(T.id).plan;if(p.themen.length)$('tafel').contentWindow.__tafel.planAbgleich({t:Object.fromEntries(p.themen.map((t,i)=>[t.id,{name:t.name,ord:i}])),u:Object.fromEntries(p.themen.flatMap(t=>t.unterthemen.map(u=>[u.id,u.name])))})}}
+function themenNamen(p){return{t:Object.fromEntries(p.themen.map((t,i)=>[t.id,{name:t.name,ord:i}])),u:Object.fromEntries(p.themen.flatMap(t=>t.unterthemen.map(u=>[u.id,u.name])))}}
+{const _b=TH.bereit;TH.bereit=()=>{_b();const T=TAFEL;if(!T||!T.start)return;const p=klasse(T.id).plan;if(p.themen.length)$('tafel').contentWindow.__tafel.planAbgleich(themenNamen(p))}}
 
 /* ---------- Stille Neuanmeldung beim Cloud-Dienst ----------
    Die ganze Seite geht kurz zur Anmeldeseite und zurück: nur wenn die Tafel zu ist, nichts offen ist und niemand inzwischen getippt hat. */
@@ -267,6 +271,7 @@ async function stillErneuern(){try{const n=TIPPS,adr=await CLOUD.stillAdresse(()
   await CLOUD.laden();
  }catch(e){console.error(e);$('app').innerHTML='<section class="karte" style="margin:40px"><h2>Der Speicher lässt sich nicht öffnen.</h2><p>Bitte schließe Tafelheft ganz und öffne es noch einmal. Im privaten Modus von Safari funktioniert Tafelheft nicht.</p></section>';return}
  let neu=false;try{neu=await CLOUD.rueckkehr();if(neu===true)ORT={art:'einst'};
+  const z=sessionStorage.getItem('th.ziel');sessionStorage.removeItem('th.ziel');if(neu===true&&z&&lebt(z)){ORT={art:'heft',id:z,teil:'start'};setTimeout(()=>linkErneuern(klasse(z)).catch(fehler),1500)}
   const o=JSON.parse(sessionStorage.getItem('th.ort'));sessionStorage.removeItem('th.ort');if(o&&neu!==true&&(o.art==='plan'||o.art==='heft'&&lebt(o.id)))ORT=o}catch(e){ORT={art:'einst'};fehler(e)}
  zeichnen();stillErneuern().then(weg=>{if(!weg)CLOUD.abgleich(null,!!neu)});
  try{GESCHUETZT=!navigator.storage||!navigator.storage.persist||await navigator.storage.persisted()||await navigator.storage.persist();if(ORT.art==='einst')neuZeichnen()}catch(_){}

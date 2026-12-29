@@ -8,7 +8,7 @@ const CLOUD=(()=>{
  const sichern=()=>DB.setze('werte',Z,'cloud');
  const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  const zufall=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
- async function netz(url,o,ok){let r;const ab=new AbortController(),uhr=setTimeout(()=>ab.abort(),120000);
+ async function netz(url,o,ok){let r;const ab=new AbortController(),uhr=setTimeout(()=>ab.abort(),120000+(o&&o.body&&o.body.size||0)/50);
   try{r=await fetch(url,Object.assign({signal:ab.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'},o))}
   catch(e){throw new CloudFehler('netz','Der Cloud-Speicher ist gerade nicht erreichbar.')}finally{clearTimeout(uhr)}
   if(r.ok||(ok||[]).includes(r.status))return r;
@@ -86,6 +86,17 @@ const CLOUD=(()=>{
   async schreib(p,blob,rev){const r=await api('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path:p,mode:rev?{'.tag':'update',update:rev}:'add',autorename:false,mute:true})},body:blob},[409]),j=await r.json();
    if(!r.ok)throw new CloudFehler(/insufficient_space/.test(j.error_summary)?'voll':/conflict/.test(j.error_summary)?'konflikt':'dienst',/insufficient_space/.test(j.error_summary)?'Deine Dropbox ist voll.':'Dropbox hat die Datei nicht angenommen.');return j.rev},
   async vorbereiten(){}};
+
+ /* PDF für Schüler mit festem Link. Überschreiben (nicht löschen und neu anlegen), sonst ändert sich der Link. */
+ const dbx=async(weg,b)=>{const los=()=>api('https://api.dropboxapi.com/2/'+weg,{method:'POST',headers:json(),body:JSON.stringify(b)},[401,409]);let r=await los();if(r.status===401){const t=(await r.json()).error_summary||'';if(/missing_scope/.test(t))throw new CloudFehler('recht');await zugang(true);r=await los();if(r.status===401)throw new CloudFehler('anmelden','Bitte neu anmelden.')}return{ok:r.ok,j:await r.json()}};
+ const nurDropbox=()=>{if(Z.dienst!=='dropbox')throw new CloudFehler('dienst','Der feste Link geht nur mit Dropbox.')};
+ const pdf={
+  async hoch(d,blob){nurDropbox();const f=(await dropbox.ordner('/Schueler')).find(x=>x.name.toLowerCase()===d.toLowerCase());await dropbox.schreib('/Schueler/'+d,blob,f?f.rev:null)},
+  async link(d){nurDropbox();const path='/Schueler/'+d;let{ok,j}=await dbx('sharing/create_shared_link_with_settings',{path}),u=ok&&j.url;
+   if(!ok&&/shared_link_already_exists/.test(j.error_summary)){const l=await dbx('sharing/list_shared_links',{path,direct_only:true});u=l.ok&&l.j.links[0]&&l.j.links[0].url}
+   if(!u)throw new CloudFehler('dienst','Dropbox hat keinen Link geliefert. Vielleicht ist das Teilen in deinem Konto gesperrt.');
+   /* raw=1 öffnet das PDF direkt, ohne die Dropbox-Seite */u=new URL(u);u.searchParams.delete('dl');u.searchParams.set('raw','1');return u.href},
+  async weg(d){nurDropbox();const{ok,j}=await dbx('files/delete_v2',{path:'/Schueler/'+d});if(!ok&&!/not_found/.test(j.error_summary))throw new CloudFehler('dienst','Das PDF konnte nicht aus der Dropbox gelöscht werden.')}};
 
  /* ---------- OneDrive (eigener App-Ordner) ---------- */
  const G='https://graph.microsoft.com/v1.0/me/drive/special/approot',enc=p=>p.split('/').map(encodeURIComponent).join('/');
@@ -180,7 +191,7 @@ const CLOUD=(()=>{
    try{await runde(nur);MELDUNG='';TEXT=''}
    catch(e){ids.clear();console.warn('Cloud:',e.art||'',e.message);MELDUNG=e.art==='anmelden'?'anmelden':(e.art?e.message:'')||'Der Abgleich hat nicht geklappt. Er wird später wiederholt.';TEXT='';PAUSE=Date.now()+(e.warte||60)*1000;try{await sichern()}catch(_){}}})();
   try{await LAEUFT}finally{LAEUFT=null;melden();if(NOCHMAL){const w=NOCHMAL.nur;NOCHMAL=false;setTimeout(()=>abgleich(w),8000)}}}
- return{laden:async()=>{Z=(await DB.lies('werte','cloud'))||Z},rueckkehr,mitCode,anmeldeAdresse,stillAdresse,nextcloudAnmelden,abgleich,
+ return{laden:async()=>{Z=(await DB.lies('werte','cloud'))||Z},pdf,rueckkehr,mitCode,anmeldeAdresse,stillAdresse,nextcloudAnmelden,abgleich,
   trennen:async()=>{if(LAEUFT)await LAEUFT.catch(()=>{});Z={dienst:'',konto:{},stand:{},zuletzt:0};MELDUNG='';ids.clear();await sichern();melden()},
   frei:d=>d==='nextcloud'||!!K[d],
   zustand:()=>({dienst:Z.dienst,name:Z.dienst?DIENSTE[Z.dienst].name:'',laeuft:!!LAEUFT,text:TEXT,fehler:MELDUNG,zuletzt:Z.zuletzt,voll:Z.voll||0}),

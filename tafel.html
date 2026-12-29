@@ -7,7 +7,8 @@
 <meta name="robots" content="noindex,nofollow">
 <script>
 /* Die Tafel läuft in einem Rahmen der Web-App (app.js); parent.TH liefert Seiten und Bilder und speichert. */
-const TH=parent!==window&&parent.TH;if(!TH)location.replace('./');
+/* Rahmen „malen“ (pdf.js): zeichnet nur, speichert nie */
+const TH=parent!==window&&(frameElement&&frameElement.id==='malen'?parent.malen():parent.TH);window.TAFEL_WEBSEITE=true;if(!TH)location.replace('./');
 window.tafelSpeicher={getItem:()=>TH?TH.start():null,setItem:(k,v)=>TH.speichere(v)};
 window.TAFEL_NUR_STIFT=TH?TH.nurStift():true;
 </script>
@@ -666,7 +667,7 @@ function drawSel(c){const b=selBox();c.save();c.strokeStyle='#0f6b73';c.lineWidt
 function drehPunkt(b){return[(b[0]+b[2])/2,Math.max(20,b[1]-60)]}
 function placeSelbar(){const bar=$('selbar');if(!SEL||(act&&(act.t==='smove'||act.t==='sscale'||act.t==='srot'||act.t==='fgriff'))){bar.hidden=true;return}
  const b=selBox(),br=board.getBoundingClientRect(),sr=$('stage').getBoundingClientRect(),su=BASE,toS=(x,y)=>[br.left-sr.left+(x-V.px)*su*V.z,br.top-sr.top+(y-V.py)*su*V.z];
- $('selEdit').hidden=!(SEL.objs.length===1&&['plot','txt','tex'].includes(SEL.objs[0].t));{const sb=SEL.objs.filter(o=>o.t==='bild'&&o.schueler),wb=$('selWeb');wb.hidden=!sb.length||!window.TAFEL_WEBSEITE;wb.textContent=sb.some(o=>!o.webFrei)?'Auf Webseite zeigen':'Auf Webseite ausblenden'}bar.hidden=false;
+ $('selEdit').hidden=!(SEL.objs.length===1&&['plot','txt','tex'].includes(SEL.objs[0].t));{const sb=SEL.objs.filter(o=>o.t==='bild'&&o.schueler),wb=$('selWeb');wb.hidden=!sb.length||!window.TAFEL_WEBSEITE;wb.textContent=sb.some(o=>!o.webFrei)?'Im PDF zeigen':'Im PDF ausblenden'}bar.hidden=false;
  /* Leiste unter der Auswahl (oben sitzt der Dreh-Anfasser); ist unten kein Platz, über den Dreh-Anfasser (Wunsch Nutzer 18.12.) */
  const [l,t]=toS(b[0],b[1]),[r,bt]=toS(b[2],b[3]),[,dt]=toS(0,drehPunkt(b)[1]-22),w=bar.offsetWidth,h=bar.offsetHeight;let x=(l+r)/2-w/2,y=bt+26;if(y+h>sr.height-4)y=dt-h-10;if(y<4)y=Math.max(4,t+10);x=Math.max(4,Math.min(sr.width-w-4,x));bar.style.left=x+'px';bar.style.top=y+'px'}
 function selHit(P){if(!SEL)return null;const b=selBox(),[rx,ry]=drehPunkt(b);if(Math.hypot(P[0]-rx,P[1]-ry)<42)return'rotate';if(Math.hypot(P[0]-b[2],P[1]-b[3])<42)return'scale';if(P[0]>=b[0]&&P[0]<=b[2]&&P[1]>=b[1]&&P[1]<=b[3])return'move';return null}

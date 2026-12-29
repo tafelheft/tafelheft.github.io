@@ -139,3 +139,5 @@ dialog .knopf{background:#f0f4f7}dialog .knopf.voll{background:var(--akzent);col
 .wolke{flex:none;width:44px;height:44px;padding:5px;border:0;border-radius:12px;background:none;color:#9fb0bc;cursor:pointer}.wolke svg{display:block;width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .wolke.bald{color:#ffd25e}.wolke.dringend{color:#ff9d5c}.wolke.laeuft svg{animation:wolke 1.4s ease-in-out infinite alternate}@keyframes wolke{to{opacity:.4}}
 @media(prefers-reduced-motion:reduce){.wolke.laeuft svg{animation:none}}
+#malen{position:fixed;left:-3000px;top:0;width:1200px;height:760px;border:0;visibility:hidden;pointer-events:none}
+.f .lang{width:auto;flex:1;font-weight:400}

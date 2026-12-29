@@ -16,6 +16,7 @@ const DB=(()=>{let p=null;
   setze:(l,w,k)=>tun(l,'readwrite',t=>{k===undefined?t.objectStore(l).put(w):t.objectStore(l).put(w,k)}),
   weg:(l,k)=>tun(l,'readwrite',t=>{t.objectStore(l).delete(k)}),
   bereich:k=>IDBKeyRange.bound(k+'/',k+'/\uffff'),
+  tasten:(l,k)=>tun(l,'readonly',t=>t.objectStore(l).getAllKeys(DB.bereich(k))),
   bildNamen:async k=>(await tun('bilder','readonly',t=>t.objectStore('bilder').getAllKeys(DB.bereich(k)))).map(x=>x.slice(k.length+1)),
   bilder:async k=>{const d=await auf();return new Promise((ja,nein)=>{const t=d.transaction('bilder','readonly'),s=t.objectStore('bilder'),a=s.getAllKeys(DB.bereich(k)),b=s.getAll(DB.bereich(k));
    t.oncomplete=()=>ja(a.result.map((n,i)=>[n.slice(k.length+1),b.result[i]]));t.onerror=()=>nein(t.error)})},
