@@ -1563,6 +1563,7 @@ fxBar.addEventListener('click',e=>{const b=e.target.closest('button'),t=$('fxT')
 {const _it=menuItems,z=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
 menuItems=function(){const L=_it(),ks=kopfVon(pages[cur]),neu=(d,txt,f,cls)=>({cls:cls||'',svg:z(d),txt,f});
  return[neu('<path d="M12 5v14M5 12h14"/>','Bild oder PDF einfügen',()=>$('file').click(),'petrol'),
+  neu('<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M12 9v8M8 13h8"/>','Kopiertes Bild einfügen',kopiertes),
   neu('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>','Neue Stunde …',()=>TH.neueStunde()),
   ...(ks?[neu('<path d="M5 6V4h14v2M12 4v15M9 19h6"/>','Überschrift ändern …',ueDlg),neu('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>','Datum ändern …',datDlg)]:[]),
   null,L.find(x=>x&&x.txt.startsWith('Hintergrund')),L.find(x=>x&&x.txt.startsWith('Geodreieck')),L.find(x=>x&&x.txt.startsWith('Seite als Bild')),
@@ -1576,9 +1577,24 @@ clearDlg=function(){const p=pages[cur],a=x=>()=>__tafel.loeschenAusfuehren(x);dl
 $('file').accept='image/*,application/pdf';$('file').multiple=true;
 const alsJpeg=(i,lang,q,w,h)=>{w=w||i.naturalWidth;h=h||i.naturalHeight;const s=lang/Math.max(w,h),f=i.vektor?s:Math.min(1,s),c=document.createElement('canvas');c.width=Math.round(w*f);c.height=Math.round(h*f);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',q);c.width=c.height=0;return d};
 const ladeBild=f=>new Promise((ja,nein)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{i.fertig=()=>URL.revokeObjectURL(u);ja(i)};i.onerror=()=>{URL.revokeObjectURL(u);nein(new Error('Bild'))};i.src=u});
+const bildEin=async f=>{const i=await ladeBild(f);bildObjekt(alsJpeg(i,1400,.72));i.fertig()};
+/* Kopiertes Bild (z. B. aus dem Internet): im Menü, dann fragt Safari mit „Einsetzen“ nach; mit Tastatur geht auch cmd+V.
+   Manchmal liegt nur die Adresse des Bildes in der Ablage: Manche Seiten (z. B. Wikimedia) geben es heraus, die anderen nicht; dann hilft „In Fotos sichern“. */
+const holBild=async u=>{const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)}),b=await r.blob();if(!r.ok||!b.type.startsWith('image/'))throw new Error('kein Bild');return b};
+async function kopiertes(){if(!navigator.clipboard||!navigator.clipboard.read)return toast('Das geht mit diesem Browser leider nicht.');
+ let l;try{l=await navigator.clipboard.read()}catch(e){console.warn(e);return toast('Nichts eingefügt. Tippe bei der Nachfrage auf „Einsetzen“.')}
+ try{const orte=[],lies=async(x,a)=>x.types.includes(a)?(await(await x.getType(a)).text()).trim():'';
+  for(const x of l){const a=x.types.find(y=>y.startsWith('image/'));if(a)return await bildEin(await x.getType(a));
+   const m=new DOMParser().parseFromString(await lies(x,'text/html'),'text/html').querySelector('img');orte.push(m&&m.getAttribute('src')||'',await lies(x,'text/uri-list'),await lies(x,'text/plain'))}
+  const gut=[...new Set(orte)].filter(u=>/^(https:\/\/|data:image\/)\S+$/.test(u));if(!gut.length)return toast('Es ist kein Bild kopiert.');
+  for(const u of gut)try{return await bildEin(await holBild(u))}catch(e){console.warn(e.message)}
+  dlg('<h2>Das Bild ließ sich nicht holen</h2><p>Kopiert wurde nur die Adresse, nicht das Bild selbst.</p><p>So geht es trotzdem: Halte im Internet den Finger auf das Bild und wähle „In Fotos sichern“. Tippe dann hier auf „Bild oder PDF einfügen“.</p>',[{l:'Gut',k:'pri'}])}
+ catch(e){console.warn(e);toast('Das kopierte Bild konnte nicht geladen werden.')}}
+document.addEventListener('paste',async e=>{const z=e.target;if(z&&z.closest&&z.closest('input,textarea,[contenteditable]')||document.getElementById('uebersicht')||!e.clipboardData)return;
+ const f=[...e.clipboardData.files].find(x=>x.type.startsWith('image/'));if(!f)return;e.preventDefault();try{await bildEin(f)}catch(x){console.warn(x);toast('Das kopierte Bild konnte nicht geladen werden.')}});
 $('file').onchange=async e=>{const l=[...e.target.files];e.target.value='';
  for(const f of l){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
-  try{if(pdf)await pdfEinfuegen(f);else{const i=await ladeBild(f);bildObjekt(alsJpeg(i,1400,.72));i.fertig()}}
+  try{if(pdf)await pdfEinfuegen(f);else await bildEin(f)}
   catch(x){console.warn(x);toast(pdf?'Das PDF konnte nicht geöffnet werden.':'Das Bild konnte nicht geladen werden.')}}};
 /* PDFs: pdf.js (quelle/pdfjs) zeichnet die Seiten; man wählt aus, welche an die Tafel sollen. */
 let PDFJS=null;
