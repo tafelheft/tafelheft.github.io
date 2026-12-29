@@ -22,28 +22,49 @@ const CLOUD=(()=>{
  /* ---------- Anmeldung (OAuth) ---------- */
  const OA={
   dropbox:{seite:'https://www.dropbox.com/oauth2/authorize',schein:'https://api.dropboxapi.com/oauth2/token',mehr:{token_access_type:'offline'}},
-  onedrive:{seite:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',schein:'https://login.microsoftonline.com/common/oauth2/v2.0/token',mehr:{scope:'Files.ReadWrite.AppFolder offline_access',response_mode:'query'}},
+  onedrive:{seite:'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',schein:'https://login.microsoftonline.com/common/oauth2/v2.0/token',mehr:{scope:'Files.ReadWrite.AppFolder offline_access openid profile',response_mode:'query'}},
   google:{seite:'https://accounts.google.com/o/oauth2/v2/auth',mehr:{scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:'false'}}};
- async function anmeldeAdresse(d,ohneRueckweg){const geheim=zufall(48),st=zufall(16),q=new URLSearchParams(Object.assign({client_id:K[d]},OA[d].mehr));
+ /* still = ohne Rückfrage (prompt=none): klappt nur, wenn man beim Dienst noch angemeldet ist und schon zugestimmt hat */
+ async function anmeldeAdresse(d,ohneRueckweg,still){const geheim=zufall(48),st=zufall(16),q=new URLSearchParams(Object.assign({client_id:K[d]},OA[d].mehr));
   if(d==='google')q.set('response_type','token');
   else{q.set('response_type','code');q.set('code_challenge_method','S256');q.set('code_challenge',b64(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(geheim)))))}
+  if(d!=='dropbox'){const n=Z.dienst===d&&Z.konto.name;if(n)q.set('login_hint',n);if(still)q.set('prompt','none');else if(!n)q.set('prompt','select_account')}
   if(!ohneRueckweg){q.set('redirect_uri',ADR());q.set('state',st)}
-  localStorage.setItem('th.anmeldung',JSON.stringify({d,geheim,st,zeit:Date.now(),ohneRueckweg:!!ohneRueckweg}));
+  localStorage.setItem('th.anmeldung',JSON.stringify({d,geheim,st,zeit:Date.now(),ohneRueckweg:!!ohneRueckweg,still:!!still}));
   return OA[d].seite+'?'+q}
  function schein(j){Z.konto.zugang=j.access_token;Z.konto.bis=Date.now()+Math.max(60,(+j.expires_in||3600)-120)*1000;if(j.refresh_token)Z.konto.neu=j.refresh_token}
- async function tausche(d,code,geheim,mitAdresse){const o={client_id:K[d],grant_type:'authorization_code',code,code_verifier:geheim};if(mitAdresse)o.redirect_uri=ADR();
+ /* Wem gehört der Zugang? {wer: feste Kennung, name: Anmeldename} – bleibt auf dem Gerät */
+ const ausweis=t=>{try{const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));return{wer:j.sub,name:j.preferred_username}}catch(_){return{}}};
+ async function googleWer(t){const u=(await(await netz('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,permissionId)',{headers:{Authorization:'Bearer '+t}})).json()).user||{};return{wer:u.permissionId,name:u.emailAddress}}
+ async function tausche(d,code,geheim,mitAdresse,still){const o={client_id:K[d],grant_type:'authorization_code',code,code_verifier:geheim};if(mitAdresse)o.redirect_uri=ADR();
   const r=await netz(OA[d].schein,form(o),[400]),j=await r.json();if(!r.ok||!j.access_token)throw new CloudFehler('anmelden','Die Anmeldung hat nicht geklappt. Bitte noch einmal versuchen.');
-  await verbinden(d,()=>schein(j))}
- async function verbinden(d,f){const wieder=Z.dienst===d;if(!wieder)Z={dienst:d,konto:{},stand:{},zuletzt:0};f();MELDUNG='';PAUSE=0;await sichern()}
- /* Nach der Anmeldung kommt die Seite mit ?code=… bzw. #access_token=… zurück. true = verbunden */
+  await verbinden(d,()=>schein(j),j.id_token?ausweis(j.id_token):{},still)}
+ async function verbinden(d,f,w,still){const gleich=Z.dienst===d&&(!w.wer||!Z.konto.wer||w.wer===Z.konto.wer);
+  /* still nie in ein anderes Konto wechseln */
+  if(still&&!(gleich&&w.wer))throw new CloudFehler('anmelden','Bitte neu anmelden.');
+  if(!gleich){Z={dienst:d,konto:{},stand:{},zuletzt:0};ids.clear()}f();if(w.wer)Z.konto.wer=w.wer;if(w.name)Z.konto.name=w.name;Z.konto.seit=Date.now();if(still)sperre(50);else localStorage.removeItem('th.still');MELDUNG='';PAUSE=0;await sichern()}
+ /* Nach der Anmeldung kommt die Seite mit ?code=… bzw. #access_token=… zurück. true = verbunden, 'still' = still erneuert, false = nichts (auch: stiller Versuch ohne Erfolg) */
  async function rueckkehr(){const q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1)),st=q.get('state')||h.get('state');if(!st)return false;
   let a=null;try{a=JSON.parse(localStorage.getItem('th.anmeldung'))}catch(_){}
   history.replaceState(null,'',ADR());localStorage.removeItem('th.anmeldung');
+  if(a&&a.still&&a.st===st)try{return await einloesen(a,q,h)&&'still'}catch(e){console.warn('Stille Anmeldung:',e.message);if(e.art==='netz')sperre(10);return false}
   if(!a||a.st!==st||Date.now()-a.zeit>36e5)throw new CloudFehler('anmelden','Die Anmeldung ist abgelaufen. Bitte noch einmal versuchen.');
-  if(q.get('error')||h.get('error'))throw new CloudFehler('anmelden',(q.get('error')||h.get('error'))==='access_denied'?'Die Anmeldung wurde abgebrochen.':'Die Anmeldung wurde abgelehnt. Bei einem Schulkonto muss sie eventuell die Schul-IT erlauben.');
-  if(h.get('access_token'))await verbinden(a.d,()=>schein({access_token:h.get('access_token'),expires_in:h.get('expires_in')}));
-  else await tausche(a.d,q.get('code'),a.geheim,true);
+  return einloesen(a,q,h)}
+ async function einloesen(a,q,h){if(q.get('error')||h.get('error'))throw new CloudFehler('anmelden',(q.get('error')||h.get('error'))==='access_denied'?'Die Anmeldung wurde abgebrochen.':'Die Anmeldung wurde abgelehnt. Bei einem Schulkonto muss sie eventuell die Schul-IT erlauben.');
+  const t=h.get('access_token');if(t){let w={};try{w=await googleWer(t)}catch(e){if(a.still)throw e}await verbinden(a.d,()=>schein({access_token:t,expires_in:h.get('expires_in')}),w,a.still)}
+  else await tausche(a.d,q.get('code'),a.geheim,true,a.still);
   return true}
+ /* ---------- Stille Neuanmeldung ----------
+    Microsoft: Zugang einer Web-App gilt fest 24 Stunden, Google: etwa 1 Stunde. Erneuern geht nur über einen kurzen Besuch der Anmeldeseite.
+    th.still = Zeitpunkt, vor dem kein weiterer Versuch erlaubt ist (verhindert Endlosschleifen).
+    darf() fragt die Oberfläche: Ist gerade nichts offen? Ergebnis: Adresse zum Hingehen oder '' */
+ const sperre=min=>localStorage.setItem('th.still',Date.now()+min*6e4);
+ const stillFaellig=()=>{const d=Z.dienst,k=Z.konto;if((d!=='onedrive'&&d!=='google')||!K[d]||!k.wer||LAEUFT||!navigator.onLine||Date.now()<+localStorage.getItem('th.still'))return false;
+  return MELDUNG==='anmelden'||(d==='google'?Date.now()>(k.bis||0)-3e5:Date.now()-(k.seit||0)>12*36e5)};
+ async function stillAdresse(darf){if(!stillFaellig()||!darf())return'';const d=Z.dienst;
+  /* ist die Anmeldeseite nicht erreichbar, bliebe die App sonst auf einer Fehlerseite stehen */
+  const ab=new AbortController(),uhr=setTimeout(()=>ab.abort(),4000);try{await fetch(OA[d].seite,{mode:'no-cors',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ab.signal})}catch(_){return''}finally{clearTimeout(uhr)}
+  if(Z.dienst!==d||!stillFaellig()||!darf())return'';const a=await anmeldeAdresse(d,false,true);if(!darf())return'';sperre(720);return a}
  async function mitCode(code){let a=null;try{a=JSON.parse(localStorage.getItem('th.anmeldung'))}catch(_){}
   if(!a||!a.ohneRueckweg)throw new CloudFehler('anmelden','Bitte zuerst Schritt 1 antippen.');await tausche(a.d,code.trim(),a.geheim,false);localStorage.removeItem('th.anmeldung')}
  async function zugang(neu){const k=Z.konto,d=Z.dienst;if(!neu&&k.zugang&&Date.now()<k.bis)return k.zugang;
@@ -159,7 +180,7 @@ const CLOUD=(()=>{
    try{await runde(nur);MELDUNG='';TEXT=''}
    catch(e){ids.clear();console.warn('Cloud:',e.art||'',e.message);MELDUNG=e.art==='anmelden'?'anmelden':(e.art?e.message:'')||'Der Abgleich hat nicht geklappt. Er wird später wiederholt.';TEXT='';PAUSE=Date.now()+(e.warte||60)*1000;try{await sichern()}catch(_){}}})();
   try{await LAEUFT}finally{LAEUFT=null;melden();if(NOCHMAL){const w=NOCHMAL.nur;NOCHMAL=false;setTimeout(()=>abgleich(w),8000)}}}
- return{laden:async()=>{Z=(await DB.lies('werte','cloud'))||Z},rueckkehr,mitCode,anmeldeAdresse,nextcloudAnmelden,abgleich,
+ return{laden:async()=>{Z=(await DB.lies('werte','cloud'))||Z},rueckkehr,mitCode,anmeldeAdresse,stillAdresse,nextcloudAnmelden,abgleich,
   trennen:async()=>{if(LAEUFT)await LAEUFT.catch(()=>{});Z={dienst:'',konto:{},stand:{},zuletzt:0};MELDUNG='';ids.clear();await sichern();melden()},
   frei:d=>d==='nextcloud'||!!K[d],
   zustand:()=>({dienst:Z.dienst,name:Z.dienst?DIENSTE[Z.dienst].name:'',laeuft:!!LAEUFT,text:TEXT,fehler:MELDUNG,zuletzt:Z.zuletzt,voll:Z.voll||0}),

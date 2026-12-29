@@ -21,10 +21,11 @@ const planWort=p=>(WORT[p.sprache]||WORT.de)[(p.planArt||(oberstufe(p.kurs)?'kur
 const aktuellesThema=p=>p.themen.find(t=>t.unterthemen.some(u=>u.aktuell))||p.themen.find(t=>t.unterthemen.some(u=>!u.erledigt));
 
 /* ---------- Speichern ---------- */
-async function klasseSichern(k){k.geaendert=Math.max(Date.now(),(k.geaendert||0)+1);await DB.setze('klassen',k);baldAbgleichen()}
-async function planSichern(){PLAN.geaendert=Math.max(Date.now(),(PLAN.geaendert||0)+1);await DB.setze('werte',PLAN,'stundenplan');baldAbgleichen()}
+async function klasseSichern(k){geandert();k.geaendert=Math.max(Date.now(),(k.geaendert||0)+1);await DB.setze('klassen',k);baldAbgleichen()}
+async function planSichern(){geandert();PLAN.geaendert=Math.max(Date.now(),(PLAN.geaendert||0)+1);await DB.setze('werte',PLAN,'stundenplan');baldAbgleichen()}
 let abT=0;function baldAbgleichen(){clearTimeout(abT);abT=setTimeout(()=>CLOUD.abgleich(),15000)}
-const APP={klasse,klassenAlle:()=>KLASSEN,stundenplan:()=>PLAN,cloudGeaendert:()=>{if(ORT.art==='einst'&&!$('frage').open)zeichnen()},
+const APP={klasse,klassenAlle:()=>KLASSEN,stundenplan:()=>PLAN,cloudGeaendert:()=>{wolkeNeu();if(ORT.art==='einst'&&!$('frage').open)zeichnen();
+  /* Startseite: Hinweis „neu anmelden“ zeigen oder wegnehmen */else if(ORT.art==='start'&&(CLOUD.zustand().fehler==='anmelden')!==!!document.querySelector('[data-t="anmelden"]'))neuZeichnen()},
  klasseUebernehmen:async j=>{const k={id:j.id,plan:planBereit(j.plan),geaendert:j.geaendert||0};if(j.geloescht)k.geloescht=j.geloescht;const i=KLASSEN.findIndex(x=>x.id===k.id);
   if(k.geloescht&&TAFEL&&TAFEL.id===k.id)throw new CloudFehler('spaeter');
   if(k.geloescht){await DB.klasseLeeren(k);STUNDEN.delete(k.id)}else await DB.setze('klassen',k);if(i<0)KLASSEN.push(k);else KLASSEN[i]=k;neuZeichnen()},
@@ -48,7 +49,7 @@ let SCHREIB=Promise.resolve();
 function tafelSpeichern(id,text){SCHREIB=SCHREIB.catch(()=>{}).then(async()=>{if(!STUNDEN.has(id)&&leereTafel(text))return;await DB.setze('tafeln',{id,text});STUNDEN.set(id,stundenAus(text))});return SCHREIB}
 const TH={
  start:()=>TAFEL&&TAFEL.start,nurStift:an=>{if(an!==undefined){EINST.nurStift=an;DB.setze('werte',EINST,'einst').catch(fehler)}return EINST.nurStift},
- speichere:t=>{const T=TAFEL;if(!T||!T.bereit)return;T.geaendert=true;tafelSpeichern(T.id,t).catch(e=>{fehler(e);T.fehler=true})},
+ speichere:t=>{const T=TAFEL;if(!T||!T.bereit)return;T.geaendert=true;geandert();tafelSpeichern(T.id,t).catch(e=>{fehler(e);T.fehler=true})},
  bild:(id,d)=>{const T=TAFEL;if(!T)return;SCHREIB=SCHREIB.catch(()=>{}).then(async()=>DB.setze('bilder',await dataZuBlob(d),T.id+'/'+id));SCHREIB.catch(fehler)},
  bereit:()=>{const T=TAFEL;if(!T||T.bereit)return;T.bereit=true;const f=$('tafel').contentWindow.__tafel;if(T.neu)f.stundeNeu(T.neu);else if(T.seite!=null)f.seite(T.seite);clearTimeout(T.uhr);$('tafel').contentWindow.focus()},
  zurueck:()=>tafelZu(),
@@ -96,16 +97,36 @@ const letzte=id=>{const l=stunden(id),t=iso(new Date());return l.filter(s=>s.dat
 async function blockAuf(id,datum,nr){const s=heutige(id,datum)[nr];if(s)return tafelAuf(id,{seite:s.seite});neueStunde(id,{datum})}
 async function neueStunde(id,v){const l=letzte(id),st=await stundeFragen(id,Object.assign({letzte:!!l&&!v.ut},v));if(st==='letzte')tafelAuf(id,{seite:l.seite});else if(st)tafelAuf(id,{neu:st})}
 
-/* ---------- Sicherung als Datei ---------- */
-async function dateiSichern(ids){let r;try{hinweis('Die Datei wird vorbereitet …');const l=[],namen=new Set();
+/* ---------- Sicherung als Datei ----------
+   alles = Gesamtsicherung: immer derselbe Dateiname, damit das iPad „Ersetzen“ anbietet. Still überschreiben darf eine Web-App in Safari nicht. */
+const gesichertText=()=>{const g=EINST.gesichert;if(!g)return'Noch nie als Datei gesichert';const d=new Date(g.zeit),t=iso(d),heute=new Date();return'Als Datei gesichert: '+(t===iso(heute)?'heute':t===iso(plusTage(heute,-1))?'gestern':d.toLocaleDateString('de-DE',{day:'numeric',month:'long'}))+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr'};
+/* EINST.offen = Zeitpunkt der ersten Änderung seit der letzten Sicherung (fehlt: nichts Neues) */
+const geandert=()=>{if(!EINST.offen){EINST.offen=Date.now();DB.setze('werte',EINST,'einst').catch(fehler)}};
+/* Alter der ungesicherten Änderungen in Stunden; wer noch nie gesichert hat und schon länger dabei ist, gilt als überfällig */
+const offenStunden=()=>EINST.offen?(Date.now()-EINST.offen)/36e5:EINST.gesichert||!aktive().length?0:36;
+const sicherungFaellig=()=>!CLOUD.zustand().dienst&&aktive().length>0&&offenStunden()>=36;
+/* Wolke oben rechts. art: gut, ruhig (Neues, noch nicht dringend), laeuft, bald (gelb), dringend (orange, ab 5 Tagen) */
+function wolkeStand(){const c=CLOUD.zustand();
+ if(c.dienst){const alt=(Date.now()-c.zuletzt)/36e5,wann=c.zuletzt?'Zuletzt abgeglichen: '+new Date(c.zuletzt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr.':'Noch nicht abgeglichen.';
+  if(c.laeuft)return{art:'laeuft',text:c.name+' wird gerade abgeglichen.'};
+  if(c.fehler==='anmelden')return{art:'bald',text:c.name+': Bitte neu anmelden, damit weiter gesichert wird. '+wann,anmelden:c.dienst};
+  if(c.fehler)return{art:alt>120?'dringend':alt>36?'bald':'ruhig',text:c.name+': '+c.fehler+' '+wann};
+  return{art:!c.zuletzt||alt>36?alt>120&&c.zuletzt?'bald':'ruhig':'gut',text:c.name+' ist verbunden. '+wann}}
+ const s=offenStunden();return{art:s>=120?'dringend':s>=36?'bald':s>0?'ruhig':'gut',text:gesichertText()+'.'+(s>0?' Seitdem gibt es Neues.':'')}}
+const WOLKE={gut:'<path d="M15.5 22.5l3.5 3.5 6.500-7"/>',ruhig:'',laeuft:'<path d="M20 27v-9M16 21.500l4-4 4 4"/>',bald:'<path d="M20 17v6M20 26.500v.1"/>',dringend:'<path d="M20 17v6M20 26.500v.1"/>'};
+function wolke(){if(!aktive().length&&!CLOUD.zustand().dienst)return'';const w=wolkeStand();return`<button class="wolke ${w.art}" data-t="wolke" aria-label="Sicherung. ${h(w.text)}" title="${h(w.text)}"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 31a7.500 7.500 0 0 1-.8-14.950A9.500 9.500 0 0 1 29.600 15.200 8 8 0 0 1 29 31z"/>${WOLKE[w.art]}</svg></button>`}
+const wolkeNeu=()=>{const e=document.querySelector('.wolke');if(e)e.outerHTML=wolke()};
+async function dateiSichern(ids,alles){let r,ohneBild=0;try{hinweis('Die Datei wird vorbereitet …');const l=[],namen=new Set();
   for(const id of ids){const k=klasse(id);let o=k.plan.kurs.replace(/[\\/:*?"<>|]/g,'-').trim()||'Klasse',n=2,b=o;while(namen.has(o))o=b+' '+n++;namen.add(o);
    l.push({name:o+'/jahresplan.json',blob:new Blob([JSON.stringify(k.plan,null,1)])});const e=await DB.lies('tafeln',id);
-   if(e){l.push({name:o+'/tafel.json',blob:new Blob([e.text])});const nutzt=bildIds(e.text);for(const[n,x]of await DB.bilder(id))if(nutzt.has(n))l.push({name:o+'/bilder/'+bildDatei(n),blob:x})}}
-  if(ids.length>1)l.push({name:'stundenplan-web.json',blob:new Blob([JSON.stringify({plan:PLAN,klassen:Object.fromEntries([...ids].map((id,i)=>[id,[...namen][i]]))})])});
-  const z=await ZIP.schreiben(l,x=>hinweis(`Die Datei wird vorbereitet … ${Math.round(x*100)} %`)),name=ids.length===1?`Tafelheft ${[...namen][0]} ${iso(new Date())}.zip`:`Tafelheft Sicherung ${iso(new Date())}.zip`;r=new File([z],name,{type:'application/zip'})}catch(e){return fehler(e)}
- const a=await frage('Die Sicherung ist fertig',`<p>${h(r.name)} (${(r.size/1e6).toFixed(1).replace('.',',')} MB)</p><p>Tippe auf „Sichern“ und wähle dann „In Dateien sichern“.</p>`,[{t:'Abbrechen',w:0},{t:'Sichern',w:1,art:'voll'}]);if(!a||!a.wahl)return;
- if(navigator.canShare&&navigator.canShare({files:[r]}))try{await navigator.share({files:[r]});return}catch(e){if(e.name==='AbortError')return}
- const u=URL.createObjectURL(r),l=document.createElement('a');l.href=u;l.download=r.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+   if(e){l.push({name:o+'/tafel.json',blob:new Blob([e.text])});const nutzt=new Set(bildIds(e.text));for(const[n,x]of await DB.bilder(id))if(nutzt.delete(n))l.push({name:o+'/bilder/'+bildDatei(n),blob:x});ohneBild+=nutzt.size}}
+  if(alles)l.push({name:'stundenplan-web.json',blob:new Blob([JSON.stringify({plan:PLAN,klassen:Object.fromEntries([...ids].map((id,i)=>[id,[...namen][i]]))})])});
+  const z=await ZIP.schreiben(l,x=>hinweis(`Die Datei wird vorbereitet … ${Math.round(x*100)} %`)),name=alles?'Tafelheft Sicherung.zip':`Tafelheft ${[...namen][0]} ${iso(new Date())}.zip`;r=new File([z],name,{type:'application/zip'});
+  /* sie ersetzt gleich die alte: vorher nachsehen, ob sie vollständig ist */if((await ZIP.inhalt(r)).length!==l.length)throw new Error('Die Sicherung ist unvollständig. Bitte noch einmal versuchen.')}catch(e){return fehler(e)}
+ const a=await frage('Die Sicherung ist fertig',`<p>${ids.length===1?'Eine Klasse':ids.length+' Klassen'}, ${(r.size/1e6).toFixed(1).replace('.',',')} MB</p>${alles&&EINST.gesichert&&ids.length<EINST.gesichert.n?`<p><b>Achtung:</b> In der letzten Sicherung waren ${EINST.gesichert.n} Klassen. Ersetze sie nur, wenn das so stimmt.</p>`:''}${ohneBild?`<p><b>Achtung:</b> ${ohneBild===1?'Ein Bild fehlt':ohneBild+' Bilder fehlen'} auf diesem Gerät und damit auch in der Datei.</p>`:''}<ol><li>Tippe unten auf „Sichern“.</li><li>Wähle „In Dateien sichern“.</li><li>Wähle einen Ordner: auf dem iPad, in deiner Online-Dateiablage oder auf einem USB-Stick.</li>${alles?'<li>Fragt das iPad nach der alten Datei, tippe auf „Ersetzen“.</li>':''}</ol><p class="neben">Online-Dateiablage der Schule: Öffne „Persönlicher Speicher“ und darin einen Ordner, zum Beispiel „Dokumente“. Direkt in „Persönlicher Speicher“ geht es nicht.</p>`,[{t:'Abbrechen',w:0},{t:'Sichern',w:1,art:'voll'}]);if(!a||!a.wahl)return;
+ const gemerkt=async()=>{if(!alles)return;EINST.gesichert={zeit:Date.now(),n:ids.length};delete EINST.offen;await DB.setze('werte',EINST,'einst');hinweis('Gesichert.');neuZeichnen()};
+ if(navigator.canShare&&navigator.canShare({files:[r]}))try{await navigator.share({files:[r]});return gemerkt()}catch(e){if(e.name==='AbortError')return}
+ const u=URL.createObjectURL(r),l=document.createElement('a');l.href=u;l.download=r.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);return gemerkt()}
 async function dateiHolen(datei){try{hinweis('Die Datei wird gelesen …');const e=await ZIP.inhalt(datei),f=[];
   for(const x of e){if(!/(^|\/)jahresplan\.json$/.test(x.name)||x.name.startsWith('__MACOSX'))continue;f.push({pfad:x.name.slice(0,-15),plan:planBereit(JSON.parse(new TextDecoder().decode(await ZIP.daten(x,datei))))})}
   if(!f.length)throw new Error('In dieser Datei sind keine Klassen aus Tafelheft.');
@@ -115,7 +136,7 @@ async function dateiHolen(datei){try{hinweis('Die Datei wird gelesen …');const
    if(teil('tafel.json')){const d=TM.bereit(JSON.parse(new TextDecoder().decode(await ZIP.daten(teil('tafel.json'),datei))));delete d.bilder;text=JSON.stringify(d);
     const ids=[...bildIds(text)];for(const[j,b]of ids.entries()){hinweis(`${x.plan.kurs}: Bild ${j+1} von ${ids.length}`);const y=teil('bilder/'+bildDatei(b));if(y)bilder.push([b,new Blob([await ZIP.daten(y,datei)],{type:'image/jpeg'})]);else fehlend++}}
    if(aktive().some(k=>k.plan.kurs===x.plan.kurs))x.plan.kurs+=' (aus Datei)';delete x.plan.archiviert;
-   const k={id:kennung(x.plan.kurs),plan:x.plan,geaendert:Date.now()};await DB.klasseNeu(k,text,bilder);KLASSEN.push(k);if(text)STUNDEN.set(k.id,stundenAus(text));neu[x.pfad.split('/').filter(Boolean).pop()||'']=k.id;n++}
+   const k={id:kennung(x.plan.kurs),plan:x.plan,geaendert:Date.now()};await DB.klasseNeu(k,text,bilder);KLASSEN.push(k);geandert();if(text)STUNDEN.set(k.id,stundenAus(text));neu[x.pfad.split('/').filter(Boolean).pop()||'']=k.id;n++}
   const sp=e.find(x=>x.name==='stundenplan-web.json');if(sp&&!PLAN.eintraege.length){const j=JSON.parse(new TextDecoder().decode(await ZIP.daten(sp,datei))),p=planPruefen(j.plan);p.eintraege=p.eintraege.map(x=>Object.assign({},x,{klasse:neu[(j.klassen||{})[x.klasse]]})).filter(x=>x.klasse);PLAN=p;await planSichern()}
   hinweis((n===1?'Eine Klasse geholt.':n+' Klassen geholt.')+(fehlend?` Achtung: ${fehlend} Bilder fehlen in der Datei.`:''));baldAbgleichen();zeichnen()}catch(e){fehler(e)}}
 
@@ -125,10 +146,10 @@ function zeichnen(){if(ORT.id&&!lebt(ORT.id))ORT={art:'start'};const k=ORT.id&&k
  document.querySelector('meta[name=theme-color]').content=k?getComputedStyle(document.body).getPropertyValue('--grund').trim():'#26333e';
  a.innerHTML=(NEUFASSUNG?'<div class="balken"><span>Eine neue Fassung von Tafelheft ist da.</span><button class="knopf" data-t="neufassung">Jetzt laden</button></div>':'')+(ORT.art==='start'?startSeite():ORT.art==='plan'?planSeite():ORT.art==='einst'?einstSeite():ORT.art==='bearb'?bearbSeite(k):heftSeite(k));
  a.dataset.ort=JSON.stringify(ORT);if(gleich)a.querySelectorAll('.rolle').forEach((x,i)=>x.scrollTop=rolle[i]||0)}
-const kopf=an=>`<nav class="leiste haupt"><span class="marke"><img src="symbol-180.png" alt="">Tafelheft</span>${[['start','Startseite'],['plan','Stundenplan'],['einst','Einstellungen']].map(([a,t])=>`<button class="knopf ${a===an?'an':''}" data-t="gehe" data-a="${a}">${t}</button>`).join('')}<span class="luecke"></span>`;
+const kopf=an=>`<nav class="leiste haupt"><span class="marke"><img src="symbol-180.png" alt="">Tafelheft</span>${[['start','Startseite'],['plan','Stundenplan'],['einst','Einstellungen']].map(([a,t])=>`<button class="knopf ${a===an?'an':''}" data-t="gehe" data-a="${a}">${t}</button>`).join('')}<span class="luecke"></span>${wolke()}`;
 const farbe=id=>`data-farbe="${h(klasse(id).plan.farbschema)}"`;
 function startSeite(){const l=aktive(),heute=new Date(),t=iso(heute),bl=SP.bloecke(PLAN,heute,lebt),u=uhrJetzt(),i=bl.findIndex(b=>u<b.ende),c=CLOUD.zustand();
- return kopf('start')+`</nav>${c.fehler==='anmelden'?`<div class="balken"><span>${h(c.name)}: Bitte neu anmelden, damit weiter gesichert wird.</span><button class="knopf" data-t="anmelden" data-d="${c.dienst}">Anmelden</button></div>`:''}<div class="datum">${TAGLANG[heute.getDay()]}, ${heute.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</div>
+ return kopf('start')+`</nav>${c.fehler==='anmelden'?`<div class="balken"><span>${h(c.name)}: Bitte neu anmelden, damit weiter gesichert wird.</span><button class="knopf" data-t="anmelden" data-d="${c.dienst}">Anmelden</button></div>`:''}<div class="datum">${TAGLANG[heute.getDay()]}, ${heute.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}${sicherungFaellig()?`<span class="gesichert"><span>${h(gesichertText())}</span><button class="knopf" data-t="sichern">Jetzt sichern</button></span>`:''}</div>
  <div class="start"><section class="karte"><h2>Heute im Stundenplan</h2><div class="liste rolle">${bl.map((b,j)=>{const s=heutige(b.klasse,t)[b.nr];return`<button class="stunde ${j===i?'jetzt':''}" ${farbe(b.klasse)} data-t="block" data-id="${b.klasse}" data-d="${t}" data-n="${b.nr}"><time>${b.beginn}<br>${b.ende}</time><span><b>${h(klasse(b.klasse).plan.kurs)}</b><span>${h(s?s.titel:'Noch kein Tafelbild')}${b.raum?' · '+h(b.raum):''}</span></span>${j===i?`<em>${u>=b.beginn?'Jetzt':'Nächste'}</em>`:''}</button>`}).join('')||`<p class="neben">${PLAN.eintraege.length?'Heute steht kein Unterricht im Stundenplan.':'Trage deinen Stundenplan ein. Dann öffnet ein Tipp hier gleich das richtige Tafelbild.'}</p>${PLAN.eintraege.length||!l.length?'':'<button class="knopf voll" data-t="planBearb">Stundenplan eintragen</button>'}`}</div></section>
  <section class="karte"><h2>Meine Klassen</h2><div class="kacheln rolle">${l.map(k=>{const s=letzte(k.id);return`<button class="kachel" ${farbe(k.id)} data-t="heft" data-id="${k.id}"><b>${h(k.plan.kurs)}</b><span>${s?h(kurzDatum(s.datum)+' '+s.titel):'Noch keine Stunde'}</span></button>`}).join('')}<button class="kachel neu" data-t="klasseNeu">Neue Klasse</button><button class="kachel neu" data-t="holen">Klassen aus Datei holen</button></div></section></div>`}
 
@@ -173,8 +194,8 @@ function bearbSeite(k){const p=k.plan,feld=(n,t,s)=>`<label class="f"><span>${t}
 function einstSeite(){const c=CLOUD.zustand(),D=[['dropbox','Dropbox'],['onedrive','OneDrive'],['google','Google Drive'],['nextcloud','Nextcloud']],zeit=c.zuletzt?new Date(c.zuletzt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
  return kopf('einst')+`</nav><div class="seite rolle"><section class="karte"><h2>Cloud-Speicher</h2><p>Deine Hefte liegen auf diesem Gerät. Mit deinem eigenen Cloud-Speicher sind sie zusätzlich gesichert und auf deinen anderen Geräten da. Hochgeladen wird nur, was sich geändert hat. Bilder werden nur einmal übertragen.</p>
  ${c.dienst?`<div class="dienst"><span><b>${h(c.name)}</b>${h(c.laeuft?c.text:c.fehler==='anmelden'?'Bitte neu anmelden.':c.fehler||(zeit?'Zuletzt abgeglichen: '+zeit:'Verbunden'))}</span>${c.fehler==='anmelden'?`<button class="knopf voll" data-t="anmelden" data-d="${c.dienst}">Anmelden</button>`:`<button class="knopf voll" data-t="abgleich" ${c.laeuft?'disabled':''}>Jetzt abgleichen</button>`}<button class="knopf rand" data-t="trennen">Trennen</button></div>`
- :D.map(([d,n])=>`<div class="dienst"><span><b>${n}</b>${d==='nextcloud'?'Nur wenn deine Schule Web-Apps erlaubt.':CLOUD.frei(d)?'':'Noch nicht freigeschaltet.'}</span><button class="knopf ${CLOUD.frei(d)?'voll':'rand'}" data-t="anmelden" data-d="${d}" ${CLOUD.frei(d)?'':'disabled'}>Verbinden</button></div>`).join('')}</section>
- <section class="karte"><h2>Sicherung als Datei</h2><p>Eine Datei mit allen Klassen. Du kannst sie auch in der iPad-App Tafelheft öffnen und umgekehrt.</p><div class="reihe"><button class="knopf voll" data-t="sichern" ${aktive().length?'':'disabled'}>Alle Klassen sichern</button><button class="knopf rand" data-t="holen">Klassen aus Datei holen</button></div></section>
+ :/* nur Dienste mit Kennung in konfig.js; OneDrive und Google Drive ruhen */D.filter(([d])=>CLOUD.frei(d)).map(([d,n])=>`<div class="dienst"><span><b>${n}</b>${d==='nextcloud'?'Nur wenn deine Schule Web-Apps erlaubt.':''}</span><button class="knopf voll" data-t="anmelden" data-d="${d}">Verbinden</button></div>`).join('')}</section>
+ <section class="karte"><h2>Sicherung als Datei</h2><p>Eine Datei mit allen Klassen, für die Dateien-App, deine Online-Dateiablage oder einen USB-Stick. Sie heißt immer gleich, damit du die alte ersetzen kannst. Du kannst sie auch in der iPad-App Tafelheft öffnen und umgekehrt.</p>${aktive().length?`<p class="neben">${h(gesichertText())}</p>`:''}<div class="reihe"><button class="knopf voll" data-t="sichern" ${aktive().length?'':'disabled'}>Alle Klassen sichern</button><button class="knopf rand" data-t="holen">Klassen aus Datei holen</button></div></section>
  <section class="karte"><h2>Schreiben</h2><label class="f"><input type="checkbox" data-e="nurStift" ${EINST.nurStift?'checked':''}><b>Nur der Stift zeichnet</b></label><p class="neben">Dann kannst du die Hand auflegen und mit dem Finger blättern.</p></section>
  <section class="karte"><h2>Über Tafelheft</h2><p>Fassung ${h(window.TH_FASSUNG||'')}. ${GESCHUETZT?'Der Speicher ist geschützt.':'<b>Der Speicher ist noch nicht geschützt.</b> Lege Tafelheft über „Teilen“ und „Zum Home-Bildschirm“ auf deinen Home-Bildschirm. Sonst kann Safari die Hefte nach einiger Zeit löschen.'}</p><p>Bitte trage keine Schülernamen ein. Tafelheft hat keinen eigenen Server: Deine Daten liegen nur auf deinem Gerät und in dem Cloud-Speicher, den du verbindest.</p></section></div>`}
 
@@ -183,7 +204,7 @@ const tausch=(l,i,j)=>{if(l[i]&&l[j])[l[i],l[j]]=[l[j],l[i]]};
 async function geaendert(k){await klasseSichern(k);zeichnen()}
 const TUN={
  gehe:d=>{ORT={art:d.a};PLANBEARB=false;zeichnen()},heft:d=>{ORT={art:'heft',id:d.id,teil:'start'};zeichnen()},teil:d=>{ORT.teil=d.a;zeichnen()},bearb:d=>{ORT={art:'bearb',id:d.id};zeichnen()},
- klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),sichern:d=>dateiSichern(d.id?[d.id]:aktive().map(k=>k.id)),
+ klasseNeu:klasseAnlegen,holen:()=>$('dateiwahl').click(),sichern:d=>d.id?dateiSichern([d.id]):dateiSichern(aktive().map(k=>k.id),true),
  block:d=>blockAuf(d.id,d.d,+d.n),seite:d=>tafelAuf(d.id,{seite:+d.n}),neueStunde:d=>neueStunde(d.id,{datum:iso(new Date()),ut:d.ut}),
  haken:async(d,k)=>{for(const t of k.plan.themen)for(const u of t.unterthemen)if(u.id===d.u){u.erledigt=!u.erledigt;u.aktuell=false}await geaendert(k)},
  woche:d=>{WOCHE=+d.n?plusTage(WOCHE,+d.n):montag(new Date());zeichnen()},planBearb:()=>{ORT={art:'plan'};PLANBEARB=true;zeichnen()},planFertig:()=>{PLANBEARB=false;zeichnen()},
@@ -208,7 +229,9 @@ const TUN={
   k.geloescht=Date.now();k.geaendert=Math.max(Date.now(),k.geaendert+1);await DB.klasseLeeren(k);STUNDEN.delete(k.id);ORT={art:'start'};zeichnen();baldAbgleichen()},
  anmelden:async d=>{if(d.d==='nextcloud'){const r=await frage('Nextcloud verbinden','<p>Erstelle in Nextcloud unter „Einstellungen → Sicherheit“ ein <b>App-Passwort</b> und trage es hier ein, nicht dein normales Passwort.</p><label class="f"><span>Adresse</span><input name="a" required placeholder="cloud.meine-schule.de" autocapitalize="off" inputmode="url"></label><label class="f"><span>Benutzername</span><input name="n" required autocapitalize="off" autocomplete="username"></label><label class="f"><span>App-Passwort</span><input name="k" type="password" required autocomplete="off"></label>',[{t:'Abbrechen',w:0},{t:'Verbinden',w:1,art:'voll'}]);if(!r||!r.wahl)return;hinweis('Verbindung wird geprüft …');await CLOUD.nextcloudAnmelden(r.a,r.n,r.k);hinweis('Verbunden.');zeichnen();return CLOUD.abgleich(null,true)}
   location.href=await CLOUD.anmeldeAdresse(d.d)},
- abgleich:()=>CLOUD.abgleich(null,true),trennen:async()=>{if(await sicher('Cloud-Speicher trennen?','Deine Hefte bleiben auf diesem Gerät und in deinem Cloud-Speicher. Es wird nur nichts mehr abgeglichen.','Trennen'))await CLOUD.trennen()},
+ abgleich:()=>CLOUD.abgleich(null,true),trennen:async()=>{if(await sicher('Cloud-Speicher trennen?','Deine Hefte bleiben auf diesem Gerät und in deinem Cloud-Speicher. Es wird nur nichts mehr abgeglichen.','Trennen')){EINST.offen=Date.now();await DB.setze('werte',EINST,'einst');await CLOUD.trennen()}},
+ /* ohne Cloud gleich sichern, mit Cloud den Stand zeigen */
+ wolke:async()=>{const c=CLOUD.zustand();if(!c.dienst)return TUN.sichern({});const w=wolkeStand(),r=await frage('Sicherung',`<p>${h(w.text)}</p>`,[{t:'Schließen',w:0},...(c.laeuft?[]:[{t:w.anmelden?'Anmelden':'Jetzt abgleichen',w:1,art:'voll'}])]);if(r&&r.wahl)return w.anmelden?TUN.anmelden({d:w.anmelden}):CLOUD.abgleich(null,true)},
  neufassung:()=>{if(NEUFASSUNG)NEUFASSUNG.postMessage('neu')}};
 $('app').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b||b.disabled)return;const k=ORT.id&&klasse(ORT.id);try{Promise.resolve(TUN[b.dataset.t](b.dataset,k)).catch(fehler)}catch(x){fehler(x)}});
 $('app').addEventListener('change',e=>{const x=e.target,d=x.dataset,k=ORT.id&&klasse(ORT.id),w=x.type==='checkbox'?x.checked:x.value;(async()=>{
@@ -223,6 +246,17 @@ $('dateiwahl').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)dat
 /* Themen-Namen in den Kopfzeilen beim Öffnen auffrischen */
 {const _b=TH.bereit;TH.bereit=()=>{_b();const T=TAFEL;if(!T||!T.start)return;const p=klasse(T.id).plan;if(p.themen.length)$('tafel').contentWindow.__tafel.planAbgleich({t:Object.fromEntries(p.themen.map((t,i)=>[t.id,{name:t.name,ord:i}])),u:Object.fromEntries(p.themen.flatMap(t=>t.unterthemen.map(u=>[u.id,u.name])))})}}
 
+/* ---------- Stille Neuanmeldung beim Cloud-Dienst ----------
+   Die ganze Seite geht kurz zur Anmeldeseite und zurück: nur wenn die Tafel zu ist, nichts offen ist und niemand inzwischen getippt hat. */
+let TIPPS=0;for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{TIPPS++},true);
+const ruhig=()=>!TAFEL&&!$('frage').open&&!document.hidden&&(['start','heft'].includes(ORT.art)||ORT.art==='plan'&&!PLANBEARB)&&!(document.activeElement&&document.activeElement.matches('input,select,textarea'));
+const deckeWeg=()=>{const d=$('decke');if(d)d.remove()};addEventListener('pageshow',e=>{if(e.persisted)deckeWeg()});
+/* true = die Seite wird gerade verlassen */
+async function stillErneuern(){try{const n=TIPPS,adr=await CLOUD.stillAdresse(()=>TIPPS===n&&ruhig());if(!adr)return false;
+  const d=document.createElement('div');d.id='decke';d.textContent=CLOUD.zustand().name+' wird kurz erneuert …';document.body.append(d);
+  await SCHREIB.catch(()=>{});try{sessionStorage.setItem('th.ort',JSON.stringify(ORT))}catch(_){}
+  setTimeout(()=>{if($('decke')){window.stop();deckeWeg();CLOUD.abgleich()}},12000);location.href=adr;return true}catch(e){console.warn('Stille Anmeldung:',e.message);deckeWeg();return false}}
+
 /* ---------- Start ---------- */
 (async()=>{try{
   /* Im privaten Modus nimmt Safari keine Bilder an: lieber gleich sagen */
@@ -232,12 +266,15 @@ $('dateiwahl').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)dat
   for(const e of await DB.alle('tafeln'))STUNDEN.set(e.id,stundenAus(e.text));
   await CLOUD.laden();
  }catch(e){console.error(e);$('app').innerHTML='<section class="karte" style="margin:40px"><h2>Der Speicher lässt sich nicht öffnen.</h2><p>Bitte schließe Tafelheft ganz und öffne es noch einmal. Im privaten Modus von Safari funktioniert Tafelheft nicht.</p></section>';return}
- let neu=false;try{neu=await CLOUD.rueckkehr();if(neu)ORT={art:'einst'}}catch(e){ORT={art:'einst'};fehler(e)}
- zeichnen();CLOUD.abgleich(null,neu);
+ let neu=false;try{neu=await CLOUD.rueckkehr();if(neu===true)ORT={art:'einst'};
+  const o=JSON.parse(sessionStorage.getItem('th.ort'));sessionStorage.removeItem('th.ort');if(o&&neu!==true&&(o.art==='plan'||o.art==='heft'&&lebt(o.id)))ORT=o}catch(e){ORT={art:'einst'};fehler(e)}
+ zeichnen();stillErneuern().then(weg=>{if(!weg)CLOUD.abgleich(null,!!neu)});
  try{GESCHUETZT=!navigator.storage||!navigator.storage.persist||await navigator.storage.persisted()||await navigator.storage.persist();if(ORT.art==='einst')neuZeichnen()}catch(_){}
  if('serviceWorker'in navigator)try{const r=await navigator.serviceWorker.register('sw.js'),da=w=>{if(!w)return;const f=()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){NEUFASSUNG=w;neuZeichnen()}};w.addEventListener('statechange',f);f()};da(r.waiting);da(r.installing);r.addEventListener('updatefound',()=>da(r.installing));
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(NEUFASSUNG&&!TAFEL)location.reload()})}catch(e){console.warn('Offline-Teil:',e.message)}
  setInterval(()=>{if(TAFEL){if(TAFEL.geaendert){TAFEL.geaendert=false;CLOUD.abgleich(TAFEL.id)}}else if(ORT.art==='start')neuZeichnen()},300000);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){tafelJetzt();if(TAFEL)CLOUD.abgleich(TAFEL.id)}else{if(Date.now()-CLOUD.zustand().voll>300000)CLOUD.abgleich();neuZeichnen()}});
+ let fort=0;document.addEventListener('visibilitychange',async()=>{if(document.hidden){fort=Date.now();tafelJetzt();if(TAFEL)CLOUD.abgleich(TAFEL.id)}else{neuZeichnen();
+  /* nach kurzem Wegsehen (Dateiauswahl, Teilen) nie weiterleiten */
+  if(Date.now()-fort>300000&&await stillErneuern())return;if(Date.now()-CLOUD.zustand().voll>300000)CLOUD.abgleich()}});
  addEventListener('pagehide',tafelJetzt);addEventListener('online',()=>CLOUD.abgleich())
 })();
