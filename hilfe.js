@@ -54,14 +54,14 @@ const TOUR=[
  {n:'zurueck',o:'tafel',z:()=>anTafel('#heftB'),t:'Gespeichert wird <b>von selbst</b>. Tippe auf <b>Heft</b>, dann geht es zurück.'},
  {n:'schueler',o:'heft',z:()=>[imHeft('[data-t=schueler]')],t:'Mit <b>Für Schüler</b> machst du aus deinen Tafelbildern ein PDF für die Klasse.',ok:'Weiter'},
  {n:'raus',o:'heft',z:()=>[imHeft('.leiste [data-a=start]')],t:'Tippe auf <b>Alle Klassen</b>. Dann kommst du zurück zur Startseite.'},
- {n:'plan',o:'start',z:()=>[imHeft('.haupt [data-a=plan]')],t:'Trage hier deinen <b>Stundenplan</b> ein. Dann stehen deine Stunden jeden Tag auf der Startseite, und ein Tipp öffnet das richtige Tafelbild.',ok:'Weiter',tipp:1},
+ {n:'plan',o:'start',z:()=>[imHeft('.haupt [data-a=plan]')],t:'Trage hier deinen <b>Stundenplan</b> ein. Dann stehen deine Stunden jeden Tag auf der Startseite, und ein Tipp öffnet das richtige Tafelbild. Auch Klassen <b>ohne Tafelbilder</b> kannst du dort eintragen.',ok:'Weiter',tipp:1},
  {n:'wolke',o:'start',z:()=>[imHeft('.wolke')],t:()=>CLOUD.zustand().dienst?'Die <b>Wolke</b> zeigt, ob deine Hefte gesichert sind. Wird sie gelb, tippe darauf.':'Deine Hefte liegen nur auf diesem Gerät. Tippe ab und zu auf die <b>Wolke</b>, um sie zu sichern. Wird sie gelb, ist es Zeit.',ok:'Weiter',tipp:1},
  {o:'start',z:()=>[imHeft('.haupt [data-t=hilfe]')],t:'Geschafft! Unter <b>Hilfe</b> findest du das Handbuch mit allen Anleitungen. Dort kannst du auch diese Führung noch einmal starten.',ok:'Fertig',tipp:1}];
 const tourNr=n=>TOUR.findIndex(s=>s.n===n);
 /* Seiten, die nicht auf dem Weg liegen */
 const TOUR_NEBEN={
  bearb:{z:()=>[imHeft('.leiste [data-t=heft]')],t:'Trage ein, was du schon weißt. Alles lässt sich später ändern. Danach tippst du hier auf <b>Fertig</b>.',ok:'Verstanden'},
- plan:{z:()=>[imHeft('[data-t=planBearb]')],t:'Tippe auf <b>Bearbeiten</b> und dann auf ein freies Feld, um eine Stunde einzutragen. Das geht auch später.',ok:'Weiter'},
+ plan:{z:()=>[imHeft('[data-t=planBearb]')],t:'Tippe auf <b>Bearbeiten</b> und dann auf ein freies Feld, um eine Stunde einzutragen. Braucht eine Klasse keine Tafelbilder, wähle dort <b>Neue Klasse ohne Tafelbilder …</b>. Das geht auch später.',ok:'Weiter'},
  einst:{z:()=>[imHeft('.haupt [data-a=start]')],t:'Tippe auf <b>Startseite</b>, dann geht die Führung weiter.'}};
 let TI=-1,tourUhr=0,tourStill='',tourDok=null,tourAlt='',tourZiel=null;
 const tourOrt=()=>TAFEL?'tafel':ORT.art;
