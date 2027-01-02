@@ -1,0 +1,6 @@
+#nav{display:none}#app{grid-template-columns:minmax(0,1fr)!important}main{max-width:2100px;width:100%;margin:0 auto;padding:22px 26px 60px}
+body{-webkit-tap-highlight-color:transparent}
+/* Schmales Fenster oder kleines iPad: erst die breite Tabelle enger, dann als Karten untereinander */
+@media(max-width:900px){.kopf{flex-wrap:wrap}.felder,.ueber{grid-template-columns:1fr}.zwei,main:has(#wdListe)>.zwei{grid-template-columns:minmax(0,1fr) 260px!important}
+ table.plan,.plan tbody,.plan tr,.plan td{display:block}.plan colgroup,.plan thead{display:none}.plan tr{display:grid;grid-template-columns:112px minmax(0,1fr) minmax(0,1fr);border-top:6px solid #eceef0;padding:8px 0}.plan td{border:0;padding:6px 12px!important}.plan td:nth-child(1){grid-row:1/4}.plan td:nth-child(2){grid-column:2/4;font-weight:700}.plan td:nth-child(3){grid-column:2/4}.plan td:nth-child(6){grid-column:2/4}}
+@media(max-width:700px){main{padding:14px 12px 40px}.zwei,main:has(#wdListe)>.zwei{display:flex!important;flex-direction:column}main:has(#druckSeite)>.zwei>*{width:100%;flex:none}main:has(#druckSeite){overflow:auto;height:auto}.kop{grid-template-columns:1fr 130px 30px}}

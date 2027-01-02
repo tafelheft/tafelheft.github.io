@@ -1,0 +1,31 @@
+#druck{display:none}
+@media print{html,body{height:auto;background:#fff}#app,#leiste,#lupe,#blatt,#hinweis,#dlg,iframe{display:none!important}#druck{display:block}}
+/* --hf: helle Klassenfarbe für die Balken, spart Toner (Schwarz-Weiß: helles Grau). */
+#druck{--hf:color-mix(in srgb,var(--f) 15%,#fff);font-size:var(--g,12.6px);line-height:1.32;color:#000}#druck h1{font-size:1.75em}#druck .oben{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:9px;gap:20px}#druck .oben div:last-child{text-align:right;white-space:nowrap}
+#druck p{margin:0 0 5px}#druck ul{margin:0;padding-left:1.15em}#druck li::marker{font-size:.75em}
+#druck .tab{margin-top:8px}#druck .r{display:grid;grid-template-columns:var(--sp);break-inside:avoid;page-break-inside:avoid;border-bottom:.8px solid #777}#druck .r>div{padding:6px 9px 7px 0;min-width:0;overflow-wrap:break-word;hyphens:auto}#druck .ko{font-weight:700;border-bottom:1.4px solid #000;break-after:avoid;page-break-after:avoid}#druck .ko>div{padding:4px 8px 4px 0}
+#druck .hin{margin-top:4px}#druck .lo{margin-top:3px}
+#druck .ende{break-inside:avoid;margin-top:12px}#druck .linie{height:28px;border-bottom:.8px solid #888}
+/* Phasen untereinander. Der Balken ist ein Hintergrund, damit er beim Seitenwechsel weiterläuft. */
+#druck .phase{position:relative;margin-top:11px;padding:3px 0 3px 74px;min-height:62px;background:linear-gradient(var(--hf),var(--hf)) 0 0/60px 100% no-repeat;break-inside:avoid;page-break-inside:avoid}#druck .phase.lang{break-inside:auto;page-break-inside:auto}
+#druck .uhr{position:absolute;left:0;top:6px;width:60px;text-align:center;color:#000;font-size:.86em;line-height:1.3}#druck .uhr b{font-size:1.25em}
+#druck .phase h2{font-size:1.28em;line-height:1.25;margin:0 0 3px;color:var(--f)}#druck .phase h2 span{display:inline-block;font-size:.72em;font-weight:400;border:1px solid var(--f);border-radius:5px;padding:0 6px;margin-left:5px;vertical-align:.1em}
+#druck .zus,#druck .loe,#druck .kas{break-inside:avoid;page-break-inside:avoid}#druck .zus{break-after:avoid;page-break-after:avoid}#druck .ab{margin:3px 0 0}
+#druck .loe{margin-top:5px;color:#a3232d}#druck .kas{margin-top:6px;background:#fdf1d2;border-radius:5px;padding:4px 9px}#druck .klein{margin-top:4px}
+/* So groß, dass man die Schrift im Bild lesen kann und trotzdem meist zwei Phasen auf eine Seite passen. */
+#druck .bi{margin-top:8px;break-inside:avoid;page-break-inside:avoid}#druck .phase .bi{width:68%}#druck .bi img{display:block;width:100%;border:1px solid #888;border-radius:4px}#druck .bi span{font-size:.85em}
+#druck .bz{grid-column:1/-1}#druck .r>.bz{padding:0 0 8px}#druck .r.lang{break-inside:auto;page-break-inside:auto}#druck .bz .bi{width:60%;margin-left:23%}#druck .bz .klein{margin-left:23%}
+#druck.quer .phase .bi{width:46%}#druck.quer .bz .bi{width:42%}
+
+/* Querformat mit zwei Spalten (druckSpalten). Gedruckt wird mit 0,8 Punkt je Pixel: 778 x 495 Punkt = 972 x 618 Pixel. */
+#druck.mess{display:block;position:fixed;left:-4000px;top:0;visibility:hidden}
+#druck .seite{display:flex;flex-direction:column;width:972px;height:614px;overflow:hidden;break-after:page;page-break-after:always}#druck .seite:last-child{break-after:auto;page-break-after:auto}
+#druck .spalten{flex:1;min-height:0;display:flex}#druck .spa{flex:1 1 0;min-width:0;min-height:0}#druck .spa+.spa{margin-left:15px;padding-left:15px;border-left:.8px solid #aaa}#druck .spa>:first-child{margin-top:0}
+#druck.sp2 .phase{padding-left:68px;min-height:58px;background-size:56px 100%}#druck.sp2 .uhr{width:56px}#druck.sp2 .phase .bi{width:var(--bi,92%)}#druck.sp2 .ende .linie{height:25px}
+/* Hochformat: 503 x 770 Punkt = 628 x 962 Pixel. Heller Balken oben, Tafelbild rechts neben dem Text, Text läuft darunter weiter. */
+#druck.ho .seite{width:628px;height:957px}#druck.ho .phase{display:flow-root;min-height:0;padding:0;margin-top:11px;background:none}
+#druck.ho .bar{display:flex;align-items:baseline;gap:10px;background:var(--hf);border-radius:5px;padding:3px 9px 4px}#druck.ho .bar b{font-size:1.1em;white-space:nowrap}#druck.ho .bar span{white-space:nowrap;font-size:.92em}#druck.ho .bar h2{flex:1;min-width:0;margin:0;font-size:1.2em}
+#druck.ho .inn{display:flow-root;padding:5px 0 0 9px}#druck.ho .inn>.bi{float:right;width:var(--bi,54%);margin:2px 0 4px 14px}#druck.ho .kas,#druck.ho .loe{display:flow-root}
+#druck.ho .paar{display:flex;gap:12px;margin-top:7px;break-inside:avoid}#druck.ho .paar .bi{flex:0 0 calc(50% - 6px);width:auto;margin:0}
+#druck.ho .kas.weit{clear:both}
+#druck .loe>div:has(mjx-container){padding:2px 0}
