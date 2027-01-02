@@ -156,7 +156,7 @@ async function schuelerFenster(k){if(!stunden(k.id).length)return hinweis('In di
  if(!r||!r.wahl)return;if(!!r.zukunft!==!!c.zukunft)await pdfPlan(k,{zukunft:r.zukunft});
  if(r.wahl===2)return linkFenster(k);
  const e=await pdfErzeugen(k.id,{was:r.was,zukunft:r.zukunft,stand:(n,v)=>hinweis(`Seite ${n} von ${v} …`)}),t=p.themen.find(x=>'t:'+x.id===r.was),d=new File([e.blob],pdfDatei('Tafelbilder '+p.kurs+(t?' '+t.name:r.was==='alle'?'':' '+s.datum))+'.pdf',{type:'application/pdf'});
- const a=await frage('Das PDF ist fertig',`<p>${h(d.name)}, ${(d.size/1e6).toFixed(1).replace('.',',')} MB</p>${fehltText(e.fehlt)}<ol><li>Tippe unten auf „Teilen“.</li><li>Wähle „In Dateien sichern“ und einen Ordner.</li><li>Lade die Datei dann dort hoch, wo deine Klasse sie findet.</li></ol>`,[{t:'Abbrechen',w:0},{t:'Teilen',w:1,art:'voll'}]);if(a&&a.wahl)await dateiTeilen(d)}
+ const a=await frage('Das PDF ist fertig',`<p>${h(d.name)}, ${(d.size/1e6).toFixed(1).replace('.',',')} MB</p>${fehltText(e.fehlt)}<ol>${MOBIL?'<li>Tippe unten auf „Teilen“.</li><li>Wähle „In Dateien sichern“ und einen Ordner.</li>':'<li>Klicke unten auf „Speichern“.</li><li>Wähle einen Ordner. Fragt der Browser nicht danach, liegt die Datei unter „Downloads“.</li>'}<li>Lade die Datei dann dort hoch, wo deine Klasse sie findet.</li></ol>`,[{t:'Abbrechen',w:0},{t:MOBIL?'Teilen':'Speichern',w:1,art:'voll'}]);if(a&&a.wahl)await dateiTeilen(d)}
 
 /* ---------- Fester Link: eine PDF je Klasse in der eigenen Dropbox (App-Ordner, Schueler/) ---------- */
 let PDF_LAEUFT=false;

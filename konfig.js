@@ -1,3 +1,3 @@
 /* Öffentliche App-Kennungen der Cloud-Dienste (keine Geheimnisse). Leer = Dienst ist noch nicht freigeschaltet. */
 window.TH_KONFIG={dropbox:'zv4k5f1pzq2jfps',onedrive:'',google:''};
-window.TH_FASSUNG='1-695839ff';
+window.TH_FASSUNG='1-ea6d8019';
