@@ -10,6 +10,7 @@
 /* Rahmen „malen“ (pdf.js): zeichnet nur, speichert nie */
 const TH=parent!==window&&(frameElement&&frameElement.id==='malen'?parent.malen():parent.TH);window.TAFEL_WEBSEITE=true;if(!TH)location.replace('./');
 window.tafelSpeicher={getItem:()=>TH?TH.start():null,setItem:(k,v)=>TH.speichere(v)};
+window.TAFEL_KLASSE=TH?TH.kurs?TH.kurs():TH.klasse&&TH.klasse()?TH.klasse().name:'':'';
 window.TAFEL_NUR_STIFT=TH?TH.nurStift():true;
 </script>
 
@@ -113,31 +114,39 @@ body.clean #top,body.clean #foot,body.clean #pop,body.clean #menu{display:none!i
 #menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
 #menu .petrol{color:#0f6b73}#menu .rot{color:#c1272d}
 #menu .trenn{height:1px;background:#dbe3e9;margin:6px 10px}
-/* Web-Fassung: möglichst viel Tafel. Eine schmale Leiste oben, die Seite nutzt die ganze Breite (kleines iPad: 1080–1180 Punkte). */
-#top{display:flex;grid-template-columns:none;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;flex-wrap:nowrap}
-.pill,body.schmal .pill{padding:2px;border-radius:12px;gap:1px;box-shadow:0 1px 4px rgba(16,32,43,.12)}
-#toolsP,body.schmal #toolsP{padding:2px 4px;border-radius:12px;gap:1px}
-#toolsP>button,body.schmal #toolsP>button{width:40px;min-width:36px;height:40px;border-radius:10px}
-#toolsP>button svg{width:23px;height:23px}
-#toolsP .vsep,body.schmal #toolsP .vsep{margin:0 2px;height:24px}
-#toolsP>#farbB,#farbB,body.schmal #farbB{height:40px;padding:0 6px;gap:6px;border-radius:10px;width:auto}
-#farbB .fdot,body.schmal #farbB .fdot{width:20px;height:20px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #0f6b73}
-#farbB .fbar,body.schmal #farbB .fbar{width:16px}
-#heftB,#beamB,body.schmal #heftB,body.schmal #beamB{height:40px;min-width:40px;padding:0 9px;border-radius:10px;gap:6px;font-size:15px}
-#navP button{width:38px;min-width:36px;height:40px}#navP .vsep{margin:0 1px}
-#pgB{min-width:58px;width:auto!important;padding:0 4px;font:600 15px 'Source Sans 3',-apple-system,sans-serif;font-variant-numeric:tabular-nums}
-#pg{min-width:0}
-#foot{position:fixed;right:0;bottom:0;min-height:0;height:0;flex:none}
-#zoomP,body.schmal #zoomP{right:10px;bottom:10px}
-body.z100 #zoomP{display:none}#zoomB{white-space:nowrap}
-body.zweizeilig #top{flex-wrap:wrap;justify-content:space-between;row-gap:3px}
-body.zweizeilig #toolsP{order:5;margin:0 auto}
-#heftP{order:-1}
+/* Web-Fassung, Aussehen wie die iPad-App: Zeile oben mit Klasse, Werkzeugen und Rückgängig, darunter die Farbleiste, unten Seiten und Zoom. */
+body{background:#e6ecf1}
+#top,body.schmal #top{display:flex;grid-template-columns:none;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;flex-wrap:nowrap;position:relative;z-index:6}
+.pill,body.schmal .pill{padding:3px;border-radius:18px;gap:2px;box-shadow:0 2px 4px rgba(16,32,43,.10)}
+#toolsP,body.schmal #toolsP{padding:4px 5px;border-radius:20px;gap:2px;margin:0 auto}
+#toolsP>button,body.schmal #toolsP>button,#verlP button,#beamP button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:auto;min-width:42px;height:42px;padding:0 3px;border-radius:12px;color:#2c4150}
+#toolsP>button svg,#verlP svg,#beamP svg{width:22px;height:22px;flex:none}
+#top .w{font:500 11px/1.15 -apple-system,'Segoe UI','Source Sans 3',sans-serif;white-space:nowrap}body.ohneW #top .w{display:none}body.ohneW #toolsP>button svg{width:24px;height:24px}
+#toolsP .tool[aria-pressed=true]{background:#0f6b73;color:#fff;box-shadow:0 3px 7px rgba(15,107,115,.35)}#toolsP .tg[aria-pressed=true]{background:#e2f0f0;color:#0f6b73;box-shadow:inset 0 0 0 2px #0f6b73}
+#toolsP .tool{position:relative}#toolsP .tool .pkt{position:absolute;left:calc(50% + 7px);top:18px;width:8px;height:8px;border-radius:50%;border:1px solid #fff}
+#toolsP .vsep,body.schmal #toolsP .vsep{margin:0 3px;height:30px;width:1px;background:#dbe3e9}
+#toolsP>#farbB,#farbB{display:none!important}
+#heftB,body.schmal #heftB{height:42px;min-width:42px;padding:0 10px;border-radius:15px;gap:8px;font:600 15px -apple-system,'Segoe UI','Source Sans 3',sans-serif;color:#2c4150;max-width:190px}.pk{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;margin:0 3px}#heftB .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#heftB svg{width:12px;height:12px;flex:none}
+#verlP button{min-width:58px}body.ohneW #verlP button{min-width:42px}
+#stiftL{position:absolute;left:50%;top:calc(100% - 1px);transform:translateX(-50%);display:flex;align-items:center;gap:4px;width:max-content;box-sizing:border-box;overflow-x:auto;scrollbar-width:none;background:#fff;border-radius:18px;padding:4px 12px;box-shadow:0 2px 6px rgba(16,32,43,.14)}#stiftL[hidden]{display:none}
+#stiftL button{padding:0;flex:none}#stiftL .f{width:34px;height:38px;min-width:34px;border-radius:50%;display:grid;place-items:center}#stiftL .f i{width:26px;height:26px;border-radius:50%}#stiftL .f.an i{box-shadow:0 0 0 2px #fff,0 0 0 4px #0f6b73}
+#stiftL .st{width:42px;min-width:42px;height:38px;border-radius:10px;background:#f2f5f7;display:grid;place-items:center}#stiftL .sv{width:30px;height:38px;display:grid;align-items:center;margin-right:4px;flex:none}#stiftL input,#stiftL output,#stiftL hr{flex:none}#stiftL .sv i{border-radius:15px;background:#1a1a1a}#stiftL input{width:130px;height:38px;margin:0;padding:0;border:0;background:none;accent-color:#0f6b73}#stiftL output{width:54px;text-align:right;font:500 14px -apple-system,'Segoe UI','Source Sans 3',sans-serif;color:#2c4150;font-variant-numeric:tabular-nums}#stiftL .an.st,#stiftL .an.wa{background:#e2f0f0;box-shadow:inset 0 0 0 2px #0f6b73;color:#0f6b73}
+#stiftL .wa{height:38px;padding:0 12px;border-radius:10px;background:#f2f5f7;color:#2c4150;font:600 14px -apple-system,'Segoe UI','Source Sans 3',sans-serif;white-space:nowrap}#stiftL hr{width:1px;height:30px;border:0;background:#dbe3e9;margin:0 4px}
+#foot,body.schmal #foot{position:fixed;left:0;right:0;bottom:0;height:50px;min-height:0;flex:none;align-items:center;pointer-events:none}#foot>*{pointer-events:auto}
+#navP button{width:38px;min-width:36px;height:36px}#navP .vsep{margin:0 2px}
+#pgB{min-width:86px;width:auto!important;padding:0 4px;gap:4px;font:600 15px -apple-system,'Segoe UI','Source Sans 3',sans-serif;color:#2c4150;font-variant-numeric:tabular-nums}#pgB svg{width:12px!important;height:12px!important}
+#pg{min-width:0;font:inherit}
+#zoomP,body.schmal #zoomP{right:10px;bottom:4px}#zoomB,body.schmal #zoomB{white-space:nowrap;height:36px;font-family:-apple-system,'Segoe UI','Source Sans 3',sans-serif}
+/* Flaches Fenster (PC): Seiten wandern nach oben, damit die Tafel groß bleibt */
 #top>.pill{flex:none}#toolsP>*{flex:none}
-@media(max-width:1010px){#heftB .lbl{display:none}}
-/* Nur die Tafel (Beamer): kleiner Knopf zum Zurückkommen */
-#zurueckB{position:fixed;right:8px;top:8px;z-index:9;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.8);color:#2c4150;box-shadow:0 1px 5px rgba(16,32,43,.25);display:none}
-body.clean #zurueckB{display:inline-flex}
+/* Verlauf und Vollbild oben rechts */
+#beamP{display:flex}#verlaufB[aria-pressed=true]{background:#e2f0f0;color:#0f6b73!important}body.voll #verlaufB{display:none!important}
+/* Alle Seiten als Leiste unten */
+#mini{position:fixed;left:12px;right:12px;bottom:54px;z-index:6;height:132px;display:flex;align-items:center;gap:12px;padding:0 14px;overflow:auto hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;background:rgba(255,255,255,.97);border-radius:18px;box-shadow:0 3px 14px rgba(16,32,43,.22)}
+#mini>:first-child{margin-left:auto}#mini>:last-child{margin-right:auto}
+#mini button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:auto;height:auto;min-width:0;padding:0;border-radius:0;background:none}#mini i{display:block;height:86px;background:#f7f9fa center/cover;box-shadow:0 0 0 1px #cfd9e1}#mini .an i{box-shadow:0 0 0 3px #0f6b73}
+#mini span,#mini b{height:20px;line-height:20px;font:13px/20px -apple-system,'Segoe UI','Source Sans 3',sans-serif;color:#5d7387;white-space:nowrap}#mini b{font-weight:700;font-size:14px;color:#0f6b73;background:#e2f0f0;border-radius:10px;padding:0 8px}#mini .an span{font-weight:700;color:#0f6b73}#mini .an b{background:#0f6b73;color:#fff}
+#mini hr{flex:none;width:2px;height:96px;border:0;border-radius:1px;background:#cfd9e1;margin:0 4px}#pgB.auf svg{transform:rotate(180deg)}
 /* Formel-Leiste */
 #fxBar{position:fixed;left:6px;right:6px;z-index:7;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(16,32,43,.25);padding:8px;display:flex;flex-direction:column;gap:6px;color:#13232f}
 #fxBar .z{display:flex;gap:4px;align-items:center;overflow-x:auto;flex:none}
@@ -163,6 +172,18 @@ body.clean #zurueckB{display:inline-flex}
 /* Menüs */
 #menu .titel{font:700 13px 'Source Sans 3',-apple-system,sans-serif;color:#5d7387;padding:10px 14px 2px}#menu .titel:first-child{padding-top:4px}
 #menu button{height:46px}#menu small{display:block;font-size:13px;color:#5d7387;margin-top:1px}#menu button:has(small){height:58px}
+
+/* Textleiste und was daraus aufklappt */
+#stiftL .tb{height:38px;min-width:36px;padding:0 6px;border-radius:10px;color:#2c4150;font:500 17px -apple-system,'Segoe UI','Source Sans 3',sans-serif;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+#stiftL .tb.an{background:#e2f0f0;box-shadow:inset 0 0 0 2px #0f6b73;color:#0f6b73}#stiftL .auf{background:#f2f5f7;padding:0 9px}#stiftL .sa{width:128px;justify-content:space-between}#stiftL .sa span{overflow:hidden;text-overflow:ellipsis;line-height:36px;padding:0 3px}
+#stiftL .pf{flex:none;width:10px;height:10px}#stiftL .fk{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1px #b9c6d0}#stiftL .fe{background:#0f6b73;color:#fff;font-weight:600;font-size:15px;padding:0 14px;margin-left:6px}#stiftL .gz{font:600 12px/1.2 -apple-system,'Segoe UI','Source Sans 3',sans-serif;color:#0f6b73;text-align:center;flex:none}
+#tPal{position:fixed;z-index:9;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(16,32,43,.25);padding:8px;box-sizing:border-box;overflow-y:auto;color:#13232f}#tPal[hidden]{display:none}
+#tPal button{display:flex;align-items:center;justify-content:center;height:40px;min-width:40px;border-radius:9px;padding:0 8px;font-size:17px;color:#13232f}#tPal button.an{background:#e2f0f0;color:#0f6b73}
+#tPal.ff{display:grid;grid-template-columns:1.1fr 1fr;gap:2px;width:372px;max-width:calc(100vw - 12px)}#tPal.ff button{justify-content:flex-start;font-size:21px;min-width:0;height:44px;padding:0 12px;white-space:nowrap}
+#tPal.grs{width:72px;padding:6px}#tPal.grs button{width:100%;height:34px;font-variant-numeric:tabular-nums}#tPal.grs button.an{background:none;font-weight:800;font-size:20px}
+#tPal.farbe{display:grid;grid-template-columns:repeat(6,42px)}#tPal.farbe button{padding:0;min-width:0;height:42px;background:none}#tPal.farbe i{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1px #c5ced6}#tPal.farbe .an i{box-shadow:0 0 0 2px #fff,0 0 0 4.5px #0f6b73}
+#tPal.za{width:290px;max-width:calc(100vw - 12px)}#tPal.za div{display:flex;align-items:center;gap:6px}#tPal.za input{flex:1;min-width:0;height:40px;margin:0 4px;padding:0;border:0;background:none;accent-color:#0f6b73}#tPal.za output{width:42px;text-align:right;font-variant-numeric:tabular-nums}#tPal.za button{flex:1;background:#f2f5f7;font-size:15px;white-space:nowrap}#tPal.za button.an{background:#e2f0f0;box-shadow:inset 0 0 0 2px #0f6b73}
+#tPal.ff [data-v=w]{font-size:27px}#tPal.ff [data-v=z]{font-size:28px}#tPal.ff [data-v=c],#tPal.ff [data-v=p]{font-size:25px}#tPal.ff [data-v=s]{font-size:17px}#tPal.ff [data-v=t]{font-size:18px}
 </style>
 <header id="top">
   <div class="pill" id="heftP"><button id="heftB" aria-label="Heft-Übersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg>Heft</button></div>
@@ -198,21 +219,10 @@ body.clean #zurueckB{display:inline-flex}
 #timer{position:absolute;top:14px;right:14px;z-index:4;background:var(--bar);border:1px solid var(--line);border-radius:16px;padding:10px 12px;width:250px;box-shadow:0 6px 22px rgba(0,0,0,.22);touch-action:none}
 #timer[hidden]{display:none}
 #selbar{position:absolute;z-index:4;display:flex;gap:2px;background:var(--bar);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 4px 16px rgba(0,0,0,.2)}#selbar button{font-size:14px;padding:0 12px}#selbar .dng{color:#c1272d}
-#board.lasso{cursor:crosshair}#board.text{cursor:text}
+#board.kopfZ{cursor:pointer!important}#board.lasso{cursor:crosshair}#board.text{cursor:text}
 #txtEd{position:absolute;left:0;top:0;z-index:5;transform-origin:0 0;min-width:30px;min-height:20px;white-space:pre;outline:3px dashed #0f6b73;outline-offset:8px;color:#1a1a1a;font-family:TafelSans,-apple-system,sans-serif;caret-color:#0f6b73;padding:0;margin:0;-webkit-user-select:text;user-select:text}
-#txtEd[hidden],#txtBar[hidden],#txtGriff[hidden]{display:none}
+#txtEd[hidden],#txtGriff[hidden]{display:none}
 #txtGriff{position:absolute;z-index:6;width:46px;height:46px;border-radius:50%;background:#fff;border:2px solid #0f6b73;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2);touch-action:none;cursor:move}
-#txtBar{position:absolute;z-index:6;display:flex;flex-wrap:wrap;gap:3px;align-items:center;max-width:calc(100% - 8px);background:var(--bar);border:1px solid var(--line);border-radius:14px;padding:6px 8px;box-shadow:0 4px 18px rgba(0,0,0,.22);font:14px -apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-#txtBar .zeile{display:flex;flex-wrap:wrap;gap:3px;align-items:center;width:100%}
-#txtBar button{height:44px;min-width:44px;padding:0 12px;border:1px solid transparent;border-radius:9px;background:none;font-size:16px;color:var(--ink)}
-#txtBar button[aria-pressed=true]{background:#e7f3f3;border-color:#0f6b73;color:#0f6b73}
-#txtBar .tr{width:1px;height:26px;background:var(--line);margin:0 5px}
-#txtBar .tsw{width:34px;height:34px;min-width:34px;margin:0 3px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c5ced6}
-#txtBar .tsw[aria-pressed=true]{box-shadow:0 0 0 2px #0f6b73}
-#txtBar .ptw{min-width:62px;text-align:center;font-variant-numeric:tabular-nums;font-size:15px}
-#txtBar button.druck{background:#dde8ec}
-#txtBar .fertig{background:#0f6b73;color:#fff;font-weight:600}
-#txtBar .klein{font-size:13px;color:#5d6d78;padding:0 2px}
 #tmTime{font:600 46px/1 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;text-align:center;cursor:move;padding:4px 0 8px;color:var(--ink)}
 #tmBar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:8px}#tmBar i{display:block;height:100%;width:100%;background:var(--acc);transition:width .2s linear}
 .tmP{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
@@ -226,7 +236,6 @@ body.clean #zurueckB{display:inline-flex}
 <div id="stage">
   <div id="board" class="pen"><canvas id="ink"></canvas><canvas id="live"></canvas><canvas id="tl"></canvas><canvas id="laser"></canvas></div>
   <div id="txtEd" contenteditable="true" spellcheck="false" autocapitalize="sentences" hidden></div>
-  <div id="txtBar" hidden></div>
   <div id="txtGriff" hidden title="Textfeld verschieben"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#0f6b73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></div>
   <div id="selbar" hidden><button id="selEdit">Bearbeiten</button><button id="selWeb"></button><button id="selDup">Duplizieren</button><button id="selDel" class="dng">Löschen</button></div>
   <div id="timer" hidden>
@@ -281,14 +290,20 @@ body.clean #zurueckB{display:inline-flex}
 <script src="tafel-mischen.js"></script>
 <script>
 {
+/* vorn, weil schon beim ersten Zeichnen gebraucht (kopfMass) */let KLASSE=window.TAFEL_KLASSE||'',KLASSE_AUS=false;
 const W=2000,H=1231,KOPF_H=80/* Kopfzeile der Stundenseiten (schmal seit 18.12.; vorher 180) */,CM=100,GY=15.5,KEY='tafel-v1',D2R=Math.PI/180;
 const $=id=>document.getElementById(id);
 const board=$('board'),cv=[$('ink'),$('live'),$('tl'),$('laser')];
 const [cx,lx,tx,zx]=cv.map(c=>c.getContext('2d'));
-const COL={pen:['#1a1a1a','#0f6b73','#d62828','#1d4ed8','#2f8f3a'],hl:['#ffd400','#7ee081','#ff8fc8','#7cc4ff','#ffa94d']};
+const COL={pen:['#1a1a1a','#0f6b73','#d62828','#1d4ed8','#2f8f3a','#6b7280','#38a3dc','#e8710a','#c2379b','#6d3fc0','#8a5a2b','#e0a800'],hl:['#ffd400','#7ee081','#ff8fc8','#7cc4ff','#ffa94d','#a3adb8']};/* neue Farben immer hinten anhängen: gespeichert ist die Nummer */
 const SZ={pen:[3,6,12],hl:[22,38,60],erase:[14,30,60]};
+/* Strichstärke stufenlos (Wunsch Nutzer 02.01.2027): S.br[Werkzeug] in Tafeleinheiten (10 = 1 mm); ohne eigene Wahl gilt die alte Stufe aus SZ. */
+const BR={pen:[1,24],hl:[12,90],erase:[8,90]};
+function breite(t){const b=S.br&&+S.br[t];return b>0?b:SZ[t][S.sz[t]]}
+/* Neuer Strich im aktuellen Werkzeug. S.art: '' = durchgezogen, 's' = gestrichelt, 'p' = gepunktet (nur Stift). */
+function neuStrich(t,p,mehr){const s={t,c:COL[t][S.col[t]],w:breite(t),p};if(t==='pen'&&S.art)s.art=S.art;return Object.assign(s,mehr)}
 const BG=['karo','linien','leer'],BGN={karo:'Karo',linien:'Linien',leer:'Leer'};
-let S={tool:'pen',lz:'punkt',er:'strich',bm:'seite',col:{pen:0,hl:0},sz:{pen:1,hl:1,erase:1},penOnly:false,geo:{on:false,x:1000,y:850,a:0,L:12},cmp:{on:false,x:1000,y:640,r:300,a:0},fx:'0,5x^2 - 2',pr:{x0:-5,x1:5,y0:-4,y1:4,u:100}};
+let S={tool:'pen',lz:'punkt',er:'strich',bm:'seite',col:{pen:0,hl:0},sz:{pen:1,hl:1,erase:1},penOnly:false,geo:{on:false,x:1000,y:280,a:180,L:16,v:2},cmp:{on:false,x:1000,y:640,r:300,a:0},fx:'0,5x^2 - 2',pr:{x0:-5,x1:5,y0:-4,y1:4,u:100}};
 /* Bilder auf der Seite (Objekt {t:'bild',id,x,y,w,h} in p.strokes); die Bilddaten liegen einmal in BILDER[id]. */
 /* Formel-Werkzeug (siehe dort) */
 let MJ=0,MJ_P=null,FX_ED=null,FX_N=0,mjHost=null;const texCache=new Map(),FX_STD=50/* = 36 pt, ein Karo je Zeile */;
@@ -296,12 +311,12 @@ let BILDER={},BILDER_AUS_DATEIEN=false,FG=null/* Form mit sichtbaren Anfassern, 
 /* Text-Werkzeug (18.12.): gerade bearbeiteter Text, Messfläche, Schriften. 1 pt = 2000/1440 Tafel-Einheiten (Seite = 1440 pt breit wie das Heft). */
 let TXT_ED=null,TXT_SEL=null/* ganzes Textfeld ausgewählt (ein Tipp) */,ED_GR=39,TX_ED=null/* Formatzustand im offenen Textfeld, für die Leiste der App */;
 const MESS=document.createElement('canvas').getContext('2d'),PT=2000/1440,
- FF={n:'TafelSans',s:'TafelSchreib',h:'TafelHand',c:'TafelLocker'},FFN={n:'Normal',s:'Schreibschrift',h:'Handschrift',c:'Locker'},
+ FF={n:'TafelSans',s:'TafelSchreib',h:'TafelHand',c:'TafelLocker',w:'TafelMadi',p:'TafelSchmal',l:'TafelKlar',b:'TafelBuch',f:'TafelRund',m:'TafelComic',k:'TafelNotiz',a:'TafelSkizze',t:'TafelCourier',z:'TafelPlakat'},FFN={n:'Normal',s:'Schreibschrift',h:'Handschrift',c:'Locker',w:'Schwung',p:'Schmal',l:'Klar',b:'Buch',f:'Rund',m:'Comic',k:'Notiz',a:'Skizze',t:'Schreibmaschine',z:'Plakat'},
  GROESSEN=[12,14,16,18,20,24,28,32,36,40,48,60,72];
 /* Zusammenführen (27.12.2026, tafel-mischen.js): WEG = gelöschte Seiten, BASIS = Fingerabdruck jeder Seite beim letzten Speichern. */
-let WEG={},BASIS=new Map();
+let WEG={},WEGU={},BASIS=new Map();const GERAET=window.TAFEL_GERAET||'hier';/* wer hier schreibt: für Seiten, die zwei Geräte gleichzeitig ändern */
 let pages=[{bg:'karo',img:null,strokes:[]}],cur=0,hist=[],act=null,penSeen=false;
-try{const d=JSON.parse(tafelSpeicher.getItem(KEY)||'null');if(d&&Array.isArray(d.pages)&&d.pages.length){try{TM.bereit(d)}catch(_){}pages=d.pages;WEG=d.weg||{};if(d.bilder)BILDER=d.bilder;BILDER_AUS_DATEIEN=!!d.bilderAusDateien;cur=Math.min(d.cur||0,pages.length-1);if(d.S){const g=Object.assign({},S.geo,d.S.geo),m=Object.assign({},S.cmp,d.S.cmp),pr=Object.assign({},S.pr,d.S.pr);S=Object.assign(S,d.S,{geo:g,cmp:m,pr})}}}catch(e){}
+try{const d=JSON.parse(tafelSpeicher.getItem(KEY)||'null');if(d&&Array.isArray(d.pages)&&d.pages.length){try{TM.bereit(d)}catch(_){}pages=d.pages;WEG=d.weg||{};WEGU=d.wegU||{};if(d.bilder)BILDER=d.bilder;BILDER_AUS_DATEIEN=!!d.bilderAusDateien;cur=Math.min(d.cur||0,pages.length-1);if(d.S){const g=Object.assign({},S.geo,d.S.geo),m=Object.assign({},S.cmp,d.S.cmp),pr=Object.assign({},S.pr,d.S.pr);if(d.S.geo&&d.S.geo.v!==2){g.L=16;g.v=2;if(!g.on){g.x=1000;g.y=280;g.a=180}}/* einmal auf die Größe des Schüler-Geodreiecks */S=Object.assign(S,d.S,{geo:g,cmp:m,pr})}}}catch(e){}
 /* App-Einstellung „Nur der Stift zeichnet“ (Standard an, Wunsch Nutzer 19.12.) gilt für alle Klassen. */
 if(typeof window.TAFEL_NUR_STIFT==='boolean')S.penOnly=window.TAFEL_NUR_STIFT;
 const imgs=new Map(),bildCache=new Map();/* beide vor dem ersten Zeichnen (tmShow();fit();), sonst öffnet eine Seite mit eingefügtem Bild nicht */
@@ -309,7 +324,7 @@ function bildQuelle(img){return img&&img.startsWith('bild:')?BILDER[img.slice(5)
 function im(p){const src=bildQuelle(p.img);if(!src)return null;let i=imgs.get(src);if(!i){i=new Image();i.onload=()=>{if(pages[cur]===p)render()};i.src=src;imgs.set(src,i);if(imgs.size>12)imgs.delete(imgs.keys().next().value)}return i.complete&&i.naturalWidth?i:null}
 const H_=i=>hist[i]||(hist[i]={u:[],r:[]});
 let saveT=0;
-function standText(){BASIS=TM.stempeln(pages,BASIS,WEG,Date.now());return JSON.stringify({pages,cur,S,weg:WEG})}
+function standText(){BASIS=TM.stempeln(pages,BASIS,WEG,Date.now(),GERAET,WEGU);return JSON.stringify({pages,cur,S,weg:WEG,wegU:WEGU})}
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{tafelSpeicher.setItem(KEY,standText())}catch(e){toast('Speicher voll – Bild evtl. zu groß, Seiten werden nicht dauerhaft gemerkt')}},400)}
 let tT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -317,21 +332,24 @@ const cmTxt=v=>(v/CM).toFixed(1).replace('.',',')+' cm';
 const fmtA=a=>{let v=((Math.round(a)%360)+360)%360;if(v>180)v-=360;return v+'°'};
 
 /* ---------- Leinwand ---------- */
-const FUSS=0;let fitT=0,fitRaf=0;
+let FUSS=50;
+/* Eigene Zeile für die Leiste mit Farbe und Strichstärke (Wunsch Nutzer 02.01.2027): So viel bleibt über der Seite mindestens frei,
+   damit die Leiste nie auf dem Tafelbild liegt. Gleiche Zahl in der App: TafelBildschirm.leiste. */
+let LH=50;let fitT=0,fitRaf=0;
 /* Zoom über den ganzen Bildschirm (Wunsch Nutzer 19.12., wie GoodNotes): BASE = Bildschirmpunkte pro Tafeleinheit bei 100 %,
    BOX = Größe der Zeichenfläche. In der App (eingebettet) wird die Zeichenfläche ab Zoom > 100 % so groß wie der ganze Bereich
    (GROSS); was neben der Seite liegt, ist grau. */
 let BASE=1,BOX=[1,1],GROSS=false,boxGross=false;
 /* fit(true) = schnell beim Ziehen (nur Anzeigegröße, Bild wird mitskaliert); 150 ms nach dem Loslassen einmal scharf neu zeichnen */
 function fit(nurCss){const clean=document.body.classList.contains('clean');if(!clean)layout();let w,h;
- if(clean){$('stage').style.height='';const r=$('stage').getBoundingClientRect();w=r.width;h=r.height}else{w=document.documentElement.clientWidth;h=document.documentElement.clientHeight-$('top').offsetHeight-FUSS}
+ if(clean){$('stage').style.height='';const r=$('stage').getBoundingClientRect();w=r.width;h=r.height}else{w=document.documentElement.clientWidth;h=document.documentElement.clientHeight-$('top').offsetHeight-FUSS-LH}
  if(w/h>W/H)w=h*W/H;else h=w*H/W;
  if(clean)$('stage').style.marginTop='';else{$('stage').style.height=h+'px';
   /* Split Screen: Seite senkrecht mittig zwischen Menü und unterem Rand (Platz für die Zoom-Pille bleibt frei) */
-  const frei=document.documentElement.clientHeight-$('top').offsetHeight-h;$('stage').style.marginTop=Math.max(0,Math.min(frei/2,frei-FUSS))+'px'}if(w/h>W/H)w=h*W/H;else h=w*H/W;
+  const frei=document.documentElement.clientHeight-$('top').offsetHeight-h;$('stage').style.marginTop=Math.max(LH,Math.min(frei/2,frei-FUSS))+'px'}if(w/h>W/H)w=h*W/H;else h=w*H/W;
  /* In der App füllt das WebView den ganzen Bereich unter der Kopfzeile. Die Seite liegt bei 100 % genau da, wo die App sie
     vorher hingesetzt hat (gleiche Rechnung wie TafelBildschirm.seitenRahmen: volle Breite, unten Platz für den Fuß). */
- let bl=null,bt=0;if(window.TAFEL_EINGEBETTET){const r=$('stage').getBoundingClientRect();w=Math.min(r.width,Math.max(1,r.height-FUSS)*W/H);h=w*H/W;const rest=r.height-h;bl=(r.width-w)/2;bt=Math.max(0,Math.min(rest/2,rest-FUSS))}
+ let bl=null,bt=0;if(window.TAFEL_EINGEBETTET){const r=$('stage').getBoundingClientRect();w=Math.min(r.width,Math.max(1,r.height-FUSS-LH)*W/H);h=w*H/W;const rest=r.height-h;bl=(r.width-w)/2;bt=Math.max(LH,Math.min(rest/2,rest-FUSS))}
  BASE=w/W;if(GROSS){const r=$('stage').getBoundingClientRect(),c0=BOX[0]>1&&boxGross?[V.px+BOX[0]/(2*BASE*V.z),V.py+BOX[1]/(2*BASE*V.z)]:null;w=r.width;h=r.height;bl=0;bt=0;
   if(c0){V.px=c0[0]-w/(2*BASE*V.z);V.py=c0[1]-h/(2*BASE*V.z)}}
  BOX=[w,h];boxGross=GROSS;if(bl!==null){board.style.position='absolute';board.style.left=bl+'px';board.style.top=bt+'px';board.style.boxShadow=GROSS?'none':'0 0 0 1px #cfd9e1';if(GROSS)clampV()}const d=Math.max(2,Math.min(devicePixelRatio||1,3));board.style.width=w+'px';board.style.height=h+'px';for(const c of cv){c.style.width=w+'px';c.style.height=h+'px'}
@@ -357,6 +375,16 @@ function paintPage(c,p){c.fillStyle='#fff';c.fillRect(0,0,W,H);c.save();c.stroke
  const i=im(p);if(i){const s=Math.min(W/i.naturalWidth,(H-oben)/i.naturalHeight),iw=i.naturalWidth*s,ih=i.naturalHeight*s;c.drawImage(i,(W-iw)/2,oben+(H-oben-ih)/2,iw,ih)}
  for(const s of p.strokes)stroke(c,s)}
 function render(){clear(cx);if(GROSS){const k=BASE*V.z;cx.fillStyle='#e4e9ec';cx.fillRect(V.px,V.py,BOX[0]/k,BOX[1]/k);cx.save();cx.beginPath();cx.rect(0,0,W,H);cx.clip();paintPage(cx,pages[cur]);cx.restore()}else paintPage(cx,pages[cur]);drawTools();ui()}
+/* Textmarker: erst deckend auf ein Hilfsblatt, dann als Ganzes durchsichtig auf die Seite. Zeichnet man ihn gleich durchsichtig,
+   teilt das iPad lange Striche in Stücke, und an jeder Nahtstelle entsteht ein dunkler Punkt (Nutzer 02.01.2027). */
+var mkBlatt=null;/* var: wird schon beim ersten Zeichnen gebraucht */
+function marker(c,s){const a=s.p,n=a.length,T=c.getTransform(),r=s.w/2+2;let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;
+ for(let i=0;i<n;i+=3){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1])}
+ const L=Math.max(0,Math.floor((x0-r)*T.a+T.e)),O=Math.max(0,Math.floor((y0-r)*T.d+T.f)),w=Math.min(c.canvas.width,Math.ceil((x1+r)*T.a+T.e))-L,h=Math.min(c.canvas.height,Math.ceil((y1+r)*T.d+T.f))-O;
+ if(!(w>0&&h>0))return;const m=mkBlatt||(mkBlatt=document.createElement('canvas'));if(m.width<w||m.height<h){m.width=Math.max(m.width,w);m.height=Math.max(m.height,h)}
+ const g=m.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.setTransform(T.a,0,0,T.d,T.e-L,T.f-O);
+ g.strokeStyle=s.c;g.lineWidth=s.w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(a[0],a[1]);if(n===3)g.lineTo(a[0]+.1,a[1]);for(let i=3;i<n;i+=3)g.lineTo(a[i],a[i+1]);g.stroke();
+ c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=.38;c.drawImage(m,0,0,w,h,L,O,w,h);c.restore()}
 function stroke(c,s){
  if(s.t==='plot'){drawPlot(c,s);return}
  if(s.t==='bild'){const i=bildImg(s.id);c.save();if(s.r){c.translate(s.x+s.w/2,s.y+s.h/2);c.rotate(s.r);c.translate(-s.x-s.w/2,-s.y-s.h/2)}if(WEB_BILD&&s.schueler&&!s.webFrei)schuelerFeld(c,s);else if(i)c.drawImage(i,s.x,s.y,s.w,s.h);else{c.fillStyle='#eef2f5';c.fillRect(s.x,s.y,s.w,s.h)}c.restore();return}
@@ -365,7 +393,10 @@ function stroke(c,s){
  const a=s.p,n=a.length;if(!n)return;c.save();c.strokeStyle=s.c;c.lineCap='round';c.lineJoin='round';
  /* erkannte Form: hell ausgefüllt (Phase „Formen“, 18.12.) */
  if(s.fill&&n>=9){c.fillStyle=s.fill;c.beginPath();c.moveTo(a[0],a[1]);for(let i=3;i<n;i+=3)c.lineTo(a[i],a[i+1]);c.closePath();c.fill()}
- if(s.t==='hl'){c.globalAlpha=.38;c.lineWidth=s.w;c.beginPath();c.moveTo(a[0],a[1]);if(n===3)c.lineTo(a[0]+.1,a[1]);for(let i=3;i<n;i+=3)c.lineTo(a[i],a[i+1]);c.stroke()}
+ if(s.t==='hl')marker(c,s)
+ else if(s.art&&n>3){/* gestrichelt/gepunktet: ein Zug mit fester Breite, damit Striche und Lücken gleichmäßig sind */
+  const pk=s.art==='p',w=pk?Math.max(4,s.w*1.25):s.w;c.lineWidth=w;c.setLineDash(pk?[.1,w*1.6+4]:[w*1.8+14,w*1.8+12]);c.lineDashOffset=s.von||0;
+  c.beginPath();c.moveTo(a[0],a[1]);for(let i=3;i<n-3;i+=3)c.quadraticCurveTo(a[i],a[i+1],(a[i]+a[i+3])/2,(a[i+1]+a[i+4])/2);c.lineTo(a[n-3],a[n-2]);c.stroke()}
  else{const wd=p=>s.w*(.45+p*1.1);if(n===3){c.fillStyle=s.c;c.beginPath();c.arc(a[0],a[1],wd(a[2])/2,0,7);c.fill()}
   let mx=a[0],my=a[1];for(let i=3;i<n;i+=3){const px=a[i-3],py=a[i-2],nx=(px+a[i])/2,ny=(py+a[i+1])/2;c.lineWidth=wd((a[i-1]+a[i+2])/2);c.beginPath();c.moveTo(mx,my);c.quadraticCurveTo(px,py,nx,ny);c.stroke();mx=nx;my=ny}
   if(n>3){c.beginPath();c.moveTo(mx,my);c.lineTo(a[n-3],a[n-2]);c.stroke()}}
@@ -378,27 +409,47 @@ function g2w(u,v){const {g,c,s}=gT();return[g.x+u*c-v*s,g.y+u*s+v*c]}
 function w2g(x,y){const {g,c,s}=gT(),dx=x-g.x,dy=y-g.y;return[dx*c+dy*s,-dx*s+dy*c]}
 function edges(){const h=S.geo.L*CM/2;return[[-h,0,h,0],[-h,0,0,-h],[h,0,0,-h]]}
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;if(!dx&&!dy)return Math.hypot(px-ax,py-ay);const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
-const knobV=()=>-S.geo.L*CM/2+85;
+const knobV=()=>-S.geo.L*CM/2*.8;/* zwischen gelbem Bogen und der 90 */
 function geoHit(P){if(!S.geo.on)return null;const [u,v]=w2g(P[0],P[1]),h=S.geo.L*CM/2;
  if(Math.hypot(u,v-knobV())<48)return{k:'knob'};
  const inside=v<=0&&v>=-h&&Math.abs(u)<=h+v;let best=null;
  edges().forEach((E,i)=>{const d=segD(u,v,...E);if(d<34&&(!best||d<best.d))best={k:'edge',i,d,inside}});
  return best||(inside?{k:'body'}:null)}
-function drawGeo(c){const g=S.geo,h=g.L*CM/2,F='-apple-system,BlinkMacSystemFont,sans-serif';c.save();c.translate(g.x,g.y);c.rotate(g.a*D2R);
- c.beginPath();c.moveTo(-h,0);c.lineTo(h,0);c.lineTo(0,-h);c.closePath();c.fillStyle='rgba(185,222,236,.45)';c.fill();c.strokeStyle='#2d6f86';c.lineWidth=2.5;c.stroke();
- c.strokeStyle='#1f4f60';c.fillStyle='#1f4f60';c.lineWidth=1.6;c.textAlign='center';c.textBaseline='middle';
- const n=Math.floor(h/10);c.beginPath();
- for(let i=-n;i<=n;i++){const x=i*10,len=i%10===0?30:i%5===0?21:13;if(h-Math.abs(x)<len)continue;c.moveTo(x,0);c.lineTo(x,-len)}c.stroke();
- c.font=`22px ${F}`;for(let i=-n;i<=n;i+=10){const x=i*10;if(h-Math.abs(x)<62)continue;c.fillText(String(Math.abs(i/10)),x,-45)}
- const R=h*.66;c.beginPath();c.arc(0,0,R,Math.PI,2*Math.PI);c.stroke();
- c.beginPath();for(let d=0;d<=180;d++){const t=d*D2R,len=d%10===0?26:d%5===0?17:9,cs=Math.cos(t),sn=Math.sin(t);c.moveTo(R*cs,-R*sn);c.lineTo((R-len)*cs,-(R-len)*sn)}c.stroke();
- c.font=`19px ${F}`;for(let d=10;d<=170;d+=10){const t=d*D2R;c.fillText(String(d),(R-46)*Math.cos(t),-(R-46)*Math.sin(t))}
- c.font=`14px ${F}`;c.fillStyle='#5b8797';for(let d=10;d<=170;d+=10){const t=d*D2R;c.fillText(String(180-d),(R-74)*Math.cos(t),-(R-74)*Math.sin(t))}
- c.setLineDash([8,8]);c.strokeStyle='#2d6f86';c.beginPath();c.moveTo(0,-34);c.lineTo(0,knobV()+30);c.stroke();c.setLineDash([]);
+/* Wie das Geodreieck der Klasse (Westcott, Foto von Nutzer 02.01.2027): Gradstriche bis an die beiden kurzen Kanten, außen 10–170 von rechts,
+   im gelben Bogen 10–170 von links, innen Parallelen alle 5 mm. Grundstellung (Wunsch Nutzer): lange Kante oben, Spitze unten = 0° (S.geo.a = 180). Dann stehen die Zahlen aufrecht. */
+/* Abstand vom Nullpunkt bis zur kurzen Kante in Richtung d; tief = so weit senkrecht von der Kante nach innen */
+const geoRand=(d,tief)=>{const t=d*D2R;return(S.geo.L*CM/2-(tief||0)*Math.SQRT2)/(Math.abs(Math.cos(t))+Math.abs(Math.sin(t)))};
+function drawGeo(c){const g=S.geo,h=g.L*CM/2,k=h/800,F='-apple-system,BlinkMacSystemFont,sans-serif',DU='#20343b';c.save();c.translate(g.x,g.y);c.rotate(g.a*D2R);
+ const strahl=(d,a,b)=>{const t=d*D2R,cs=Math.cos(t),sn=Math.sin(t);c.moveTo(a*cs,-a*sn);c.lineTo(b*cs,-b*sn)};
+ const text=(t,x,y,w)=>{c.save();c.translate(x,y);c.rotate(Math.PI+(w||0));c.fillText(t,0,0);c.restore()},zahl=(d,r,t)=>text(t,r*Math.cos(d*D2R),-r*Math.sin(d*D2R),(90-d)*D2R);
+ c.beginPath();c.moveTo(-h,0);c.lineTo(h,0);c.lineTo(0,-h);c.closePath();c.fillStyle='rgba(222,236,241,.5)';c.fill();c.strokeStyle='#3d5a64';c.lineWidth=2.5;c.stroke();
+ const B1=h*.5,B2=h*.57,B3=h*.6;
+ c.beginPath();c.arc(0,0,B2,Math.PI,2*Math.PI);c.arc(0,0,B1,2*Math.PI,Math.PI,true);c.closePath();c.fillStyle='rgba(232,196,30,.88)';c.fill();
+ c.strokeStyle=c.fillStyle=DU;c.textAlign='center';c.textBaseline='middle';
+ /* Lineal an der langen Kante */
+ const n=Math.floor(h/10);c.lineWidth=1.6;c.beginPath();
+ for(let i=-n;i<=n;i++){const x=i*10,len=i%10===0?26:i%5===0?19:12;if(h-Math.abs(x)<len+4)continue;c.moveTo(x,0);c.lineTo(x,-len)}c.stroke();
+ c.font=`600 19px ${F}`;for(let i=-n;i<=n;i+=10){const x=i*10;if(i%10||h-Math.abs(x)<62)continue;text(String(Math.abs(i/10)),x,-38)}
+ /* Innen: Parallelen, Millimeter, 45°-Linien, Mittellinie */
+ c.save();c.beginPath();c.arc(0,0,B1,Math.PI,2*Math.PI);c.clip();c.lineWidth=1.2;c.strokeStyle='rgba(32,52,59,.6)';c.beginPath();
+ for(let m=5;m*10<B1-25;m+=5){c.moveTo(-B1,-m*10);c.lineTo(B1,-m*10)}
+ for(let m=6;m*10<B1-25;m++)if(m%5)for(const x of[-115,115]){c.moveTo(x-20,-m*10);c.lineTo(x+20,-m*10)}c.stroke();
+ c.setLineDash([26,16]);c.beginPath();strahl(45,70,B1);strahl(135,70,B1);c.stroke();c.setLineDash([]);c.restore();
+ c.lineWidth=1.8;c.beginPath();c.moveTo(0,-50);c.lineTo(0,-B1);c.stroke();
+ c.font=`500 ${Math.round(15+4*k)}px ${F}`;for(let m=10;m*10<B1-25;m+=5)text(String(m),m%10?22:-22,-m*10-12);
+ /* Winkel: feine Teilung am Bogen und dieselbe noch einmal an den Kanten */
+ c.lineWidth=1.3;c.beginPath();for(let d=1;d<180;d++)strahl(d,B2,d%10===0?B3+8*k:d%5===0?B3:B3-9*k);c.stroke();
+ const tief=d=>(d%10===0?24:d%5===0?18:11)*(.55+.45*k);
+ c.lineWidth=1.5;c.beginPath();for(let d=4;d<=176;d++)strahl(d,geoRand(d),geoRand(d,tief(d)));c.stroke();
+ /* Äußere Zahlen wie beim Vorbild: auf einer geraden Linie neben der Kante, alle gleich gedreht (parallel zur Kante) */
+ const ZA=Math.round(14+9*k),zr=d=>geoRand(d,tief(10)+ZA*.72)-(d===90?ZA*.35:0);
+ c.lineWidth=1.1;c.strokeStyle='rgba(32,52,59,.7)';c.beginPath();for(let d=10;d<=170;d+=10){const r=geoRand(d,tief(10)+ZA*1.35);if(d!==90&&r>B3+8*k)strahl(d,B3+8*k,r)}c.stroke();
+ c.font=`600 ${ZA}px ${F}`;for(let d=10;d<=170;d+=10){const t=d*D2R,r=zr(d);text(String(d),r*Math.cos(t),-r*Math.sin(t),d<90?Math.PI/4:d>90?-Math.PI/4:0)}
+ c.font=`700 ${Math.round(12+12*k)}px ${F}`;for(let d=10;d<=170;d+=10)zahl(d,(B1+B2)/2,String(180-d));
  const kv=knobV();c.beginPath();c.arc(0,kv,25,0,7);c.fillStyle='#0f6b73';c.fill();
  c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(0,kv,12,-.4,4.3);c.stroke();c.beginPath();c.moveTo(11,kv-9);c.lineTo(12,kv-3);c.lineTo(6,kv-3);c.stroke();
  c.restore();
- const [px,py]=g2w(0,kv-52);pill(c,fmtA(g.a),px,py)}
+ const [px,py]=g2w(0,kv+50);pill(c,fmtA(g.a-180),px,py)}
 
 /* ---------- Zirkel ---------- */
 const HH=170;
@@ -440,38 +491,43 @@ function pt(e){const r=board.getBoundingClientRect(),k=BASE*V.z;return[Math.roun
 const pr=e=>e.pointerType==='pen'?Math.round(Math.max(.05,e.pressure||.5)*100)/100:.5;
 function mark(){const h=H_(cur);h.u.push(pages[cur].strokes.slice());if(h.u.length>80)h.u.shift();h.r=[]}
 function commit(s){mark();pages[cur].strokes.push(s);stroke(cx,s);clear(lx);ui()}
-function erase(x,y){if(S.er==='pixel'){eraseTeile(x,y);return}const p=pages[cur],r=SZ.erase[S.sz.erase];
+function erase(x,y){if(S.er==='pixel'){eraseTeile(x,y);return}const p=pages[cur],r=breite('erase');
  const keep=p.strokes.filter(s=>{if(s.t==='plot'||s.t==='bild')return true;if(s.t==='txt'||s.t==='tex')return!txtIn(s,x,y,r);const a=s.p,lim=(r+s.w/2)**2;for(let i=0;i<a.length;i+=3){const dx=a[i]-x,dy=a[i+1]-y;if(dx*dx+dy*dy<lim)return false}return true});
  if(keep.length!==p.strokes.length){if(!act.hit){act.hit=true;mark()}p.strokes=keep;render()}
  clear(zx);zx.strokeStyle='rgba(15,107,115,.7)';zx.lineWidth=3;zx.beginPath();zx.arc(x,y,r,0,7);zx.stroke()}
 /* Pixelradierer: entfernt nur die Teile eines Strichs unter dem Radierer; der Rest wird in Stücke geteilt.
    Lange gerade Abschnitte (z. B. Geodreieck-Linien) werden dafür vorher fein unterteilt. */
-function eraseTeile(x,y){const p=pages[cur],r=SZ.erase[S.sz.erase],out=[],rd=v=>Math.round(v*10)/10;let changed=false;
+function eraseTeile(x,y){const p=pages[cur],r=breite('erase'),out=[],rd=v=>Math.round(v*10)/10;let changed=false;
  for(const s of p.strokes){
   if(s.t==='plot'||s.t==='bild'){out.push(s);continue}
   if(s.t==='txt'||s.t==='tex'){if(!txtIn(s,x,y,r))out.push(s);else changed=true;continue}
   const a=s.p,lim=r+s.w/2;let hit=a.length===3?Math.hypot(a[0]-x,a[1]-y)<lim:false;
   for(let i=3;!hit&&i<a.length;i+=3)if(segD(x,y,a[i-3],a[i-2],a[i],a[i+1])<lim)hit=true;
   if(!hit){out.push(s);continue}
-  changed=true;const step=Math.max(1,lim/3),pieces=[];let q=[];
-  const add=(px,py,pp)=>{if(Math.hypot(px-x,py-y)<lim){if(q.length)pieces.push(q);q=[]}else q.push(rd(px),rd(py),pp)};
+  changed=true;const step=Math.max(1,lim/3),pieces=[];let q=[],L=0;
+  const add=(px,py,pp)=>{if(Math.hypot(px-x,py-y)<lim){if(q.length)pieces.push(q);q=[]}else{if(!q.length)q.von=rd((s.von||0)+L);q.push(rd(px),rd(py),pp)}};
   add(a[0],a[1],a[2]);
   for(let i=3;i<a.length;i+=3){const x0=a[i-3],y0=a[i-2],x1=a[i],y1=a[i+1],n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/step));
-   for(let k=1;k<=n;k++){const f=k/n;add(x0+(x1-x0)*f,y0+(y1-y0)*f,k===n?a[i+2]:Math.round((a[i-1]+(a[i+2]-a[i-1])*f)*100)/100)}}
+   for(let k=1;k<=n;k++){const f=k/n;L+=Math.hypot(x1-x0,y1-y0)/n;add(x0+(x1-x0)*f,y0+(y1-y0)*f,k===n?a[i+2]:Math.round((a[i-1]+(a[i+2]-a[i-1])*f)*100)/100)}}
   if(q.length)pieces.push(q);
-  for(const piece of pieces)if(piece.length>=6){const t=Object.assign({},s,{p:piece});delete t.fill;delete t.form;out.push(t)}}
+  for(const piece of pieces)if(piece.length>=6){const t=Object.assign({},s,{p:[...piece]});if(s.art)t.von=piece.von;delete t.fill;delete t.form;out.push(t)}}
  if(changed){if(!act.hit){act.hit=true;mark()}p.strokes=out;render()}
  clear(zx);zx.strokeStyle='rgba(15,107,115,.7)';zx.lineWidth=3;zx.beginPath();zx.arc(x,y,r,0,7);zx.stroke()}
-function live(){clear(lx);if(act.s)stroke(lx,act.s);if(act.t==='line'){const e=act.s.p;pill(lx,cmTxt((act.t1-act.t0)*act.len),e[3]+act.n[0]*48,e[4]+act.n[1]*48)}}
+/* Tipp an eine kurze Kante: kleiner Strich genau beim nächsten ganzen Grad, außen an der Kante (wie mit dem Bleistift). */
+const geoTipp=a=>a.kante>0&&(a.t1-a.t0)*a.len<=14;
+function geoGrad(P){const[u,v]=w2g(P[0],P[1]);return Math.max(1,Math.min(179,Math.round(Math.atan2(-v,u)/D2R)))}
+function geoMarke(a){const d=geoGrad(a.P0),t=d*D2R,r=geoRand(d)+a.s.w/2+2,p=g2w(r*Math.cos(t),-r*Math.sin(t)),q=g2w((r+24)*Math.cos(t),-(r+24)*Math.sin(t));return Object.assign({},a.s,{art:undefined,p:[p[0],p[1],.5,q[0],q[1],.5].map(x=>Math.round(x*10)/10)})}
+function live(){clear(lx);if(act.t==='line'&&geoTipp(act)){const d=geoGrad(act.P0),m=geoMarke(act);stroke(lx,m);pill(lx,d===90?'90°':d+'° / '+(180-d)+'°',m.p[3]+act.n[0]*60,m.p[4]+act.n[1]*60);return}
+ if(act.s)stroke(lx,act.s);if(act.t==='line'){const e=act.s.p;pill(lx,cmTxt((act.t1-act.t0)*act.len),e[3]+act.n[0]*48,e[4]+act.n[1]*48)}}
 function startLine(id,i,P){const h=S.geo.L*CM/2,E=edges()[i],A=g2w(E[0],E[1]),B=g2w(E[2],E[3]);let nu=(E[0]+E[2])/2,nv=(E[1]+E[3])/2+h/3;const nl=Math.hypot(nu,nv);nu/=nl;nv/=nl;const {c,s}=gT();
- const t=S.tool,w=SZ[t][S.sz[t]],dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
- act={id,t:'line',A,dx,dy,len,n:[nu*c-nv*s,nu*s+nv*c],off:w/2+2,s:{t,c:COL[t][S.col[t]],w,p:[]}};act.t0=act.t1=proj(P);lineUpd();live()}
+ const t=S.tool,w=breite(t),dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy);
+ act={id,t:'line',kante:i,P0:P,A,dx,dy,len,n:[nu*c-nv*s,nu*s+nv*c],off:w/2+2,s:neuStrich(t,[])};act.t0=act.t1=proj(P);lineUpd();live()}
 function proj(P){const a=act;return Math.max(0,Math.min(1,((P[0]-a.A[0])*a.dx+(P[1]-a.A[1])*a.dy)/(a.len*a.len)))}
 function lineUpd(){const a=act,q=t=>[a.A[0]+a.dx*t+a.n[0]*a.off,a.A[1]+a.dy*t+a.n[1]*a.off],p=q(a.t0),r=q(a.t1);a.s.p=[p[0],p[1],.5,r[0],r[1],.5]}
 function startCmp(id,h,P){const m=S.cmp;
  if(h==='c')act={id,t:'cmp',h,ox:P[0]-m.x,oy:P[1]-m.y};
  else if(h==='tip')act={id,t:'cmp',h};
- else{const {tip}=cmpPts(),t=S.tool==='hl'?'hl':'pen';act={id,t:'cmp',h,prev:Math.atan2(P[1]-m.y,P[0]-m.x),s:{t,c:COL[t][S.col[t]],w:SZ[t][S.sz[t]],p:[tip[0],tip[1],.5],zk:1}}}}
+ else{const {tip}=cmpPts(),t=S.tool==='hl'?'hl':'pen';act={id,t:'cmp',h,prev:Math.atan2(P[1]-m.y,P[0]-m.x),s:neuStrich(t,[tip[0],tip[1],.5],{zk:1})}}}
 function cmpMove(x,y){const m=S.cmp;
  if(act.h==='c'){let nx=x-act.ox,ny=y-act.oy;if(pages[cur].bg==='karo'){const sx=Math.round(nx/50)*50,sy=GY+Math.round((ny-GY)/50)*50;if(Math.hypot(sx-nx,sy-ny)<14){nx=sx;ny=sy}}m.x=nx;m.y=ny}
  else if(act.h==='tip'){const dx=x-m.x,dy=y-m.y;m.r=Math.max(20,Math.round(Math.hypot(dx,dy)/10)*10);m.a=Math.atan2(dy,dx)}
@@ -519,7 +575,7 @@ board.addEventListener('pointerdown',e=>{
  if(t==='text'){textLeerTipp(x,y);return}
  if(t==='formel'){formelLeerTipp(x,y);return}
  if(t==='erase'){act={id,t,hit:false};erase(x,y);return}
- act={id,t:'draw',touch:isTouch,cx:e.clientX,cy:e.clientY,s:{t,c:COL[t][S.col[t]],w:SZ[t][S.sz[t]],p:[x,y,pr(e)]}};haltNeu(act,x,y);live()});
+ act={id,t:'draw',touch:isTouch,cx:e.clientX,cy:e.clientY,s:neuStrich(t,[x,y,pr(e)])};haltNeu(act,x,y);live()});
 const pz=new Map();
 function pinchMove(e){const id=e.pointerId,o=pz.get(id),prev=new Map([...pz].map(([k,v])=>[k,{x:v.x,y:v.y}]));o.x=e.clientX;o.y=e.clientY;const r=board.getBoundingClientRect(),su=BASE,ids=[...pz.keys()];
  if(ids.length===1){if(V.z===1)return;const p=prev.get(id);V.px-=(o.x-p.x)/(su*V.z);V.py-=(o.y-p.y)/(su*V.z);clampV();viewSoon();return}
@@ -568,7 +624,7 @@ function end(e){
  if(t==='tmove'){const a=act;act=null;if(a.moved){TXT_SEL=a.o;render();drawTools();save();zustandSenden()}
   else if(TXT_SEL===a.o)textTippen(a.x0,a.y0);else{TXT_SEL=a.o;drawTools();zustandSenden()}return}
  if(t==='draw')commit(act.s);
- else if(t==='line'){if((act.t1-act.t0)*act.len>3)commit(act.s);clear(lx)}
+ else if(t==='line'){if(geoTipp(act))commit(geoMarke(act));else if((act.t1-act.t0)*act.len>3)commit(act.s);clear(lx)}
  else if(t==='cmp'){if(act.h==='hinge'&&act.s.p.length>=6)commit(act.s);
   act=null;clear(lx);drawTools()}
  else if(t==='laser')laserUp();
@@ -698,7 +754,7 @@ function schuelerFeld(c,s){c.fillStyle='#e9eef2';c.fillRect(s.x,s.y,s.w,s.h);c.s
  c.fillStyle='#5d7387';c.textAlign='center';c.textBaseline='middle';c.font=`600 ${Math.max(14,Math.min(44,s.w/9))}px TafelSans,-apple-system,sans-serif`;c.fillText('Schülerbeitrag',s.x+s.w/2,s.y+s.h/2)}
 function selDel(){if(!SEL)return;mark();const p=pages[cur];p.strokes=p.strokes.filter(q=>!SEL.objs.includes(q));SEL=null;render();save()}
 function selDup(){if(!SEL)return;mark();const c=SEL.objs.map(o=>{const n=deep(o);xf(n,deep(o),(a,b)=>[a+40,b+40],1);return n});pages[cur].strokes.push(...c);SEL={objs:c};render();save()}
-function selColor(i){mark();const st=pages[cur].strokes;SEL.objs=SEL.objs.map(o=>{const c=deep(o);if(c.t==='plot')c.fs.forEach(f=>f.c=COL.pen[i]);else{c.c=(c.t==='hl'?COL.hl:COL.pen)[i];if(c.runs)c.runs.forEach(r=>r.c=c.c)}if(c.fill)c.fill=fuellFarbe(c.c);const j=st.indexOf(o);if(j>=0)st[j]=c;return c});render();save()}
+function selColor(i){mark();const st=pages[cur].strokes;SEL.objs=SEL.objs.map(o=>{const c=deep(o);if(c.t==='plot')c.fs.forEach(f=>f.c=COL.pen[i]);else{c.c=c.t==='hl'?COL.hl[i%COL.hl.length]:COL.pen[i];if(c.runs)c.runs.forEach(r=>r.c=c.c)}if(c.fill)c.fill=fuellFarbe(c.c);const j=st.indexOf(o);if(j>=0)st[j]=c;return c});render();save()}
 
 /* ---------- Timer ---------- */
 let tmTot=300000,tmLeft=300000,tmEnd=0,tmRun=false,tmIv=0,actx=null;
@@ -716,13 +772,13 @@ $('tmB').onclick=()=>{$('timer').hidden=!$('timer').hidden;ui()};
  const stop=()=>drag=null;$('tmTime').addEventListener('pointerup',stop);$('tmTime').addEventListener('pointercancel',stop)}
 
 /* ---------- Bedienleiste ---------- */
-$('sws').innerHTML=[0,1,2,3,4].map(i=>`<button class="sw" data-i="${i}" title="Farbe"><i></i></button>`).join('');
+$('sws').innerHTML=COL.pen.map((_,i)=>i).map(i=>`<button class="sw" data-i="${i}" title="Farbe"><i></i></button>`).join('');
 $('szs').innerHTML=[0,1,2].map(i=>`<button class="sz" data-i="${i}" title="${['dünn','mittel','dick'][i]}"><i style="width:${6+i*6}px;height:${6+i*6}px"></i></button>`).join('');
 function ui(){
  document.querySelectorAll('.tool').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.tool));
  board.className=S.tool;
  const ck=S.tool==='lasso'||S.tool==='text'||S.tool==='formel'?'pen':S.tool,cs=COL[ck];$('secCol').hidden=!cs;
- if(cs)document.querySelectorAll('.sw').forEach(b=>{b.querySelector('i').style.background=cs[b.dataset.i];b.setAttribute('aria-pressed',+b.dataset.i===S.col[ck])});
+ if(cs)document.querySelectorAll('.sw').forEach(b=>{b.hidden=!cs[b.dataset.i];b.querySelector('i').style.background=cs[b.dataset.i]||'';b.setAttribute('aria-pressed',+b.dataset.i===S.col[ck])});
  const hasSz=S.tool!=='laser'&&S.tool!=='lasso'&&S.tool!=='text'&&S.tool!=='formel';$('secSz').hidden=!hasSz;
  if(hasSz)document.querySelectorAll('.sz').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===S.sz[S.tool]));
  const isE=S.tool==='erase';$('secEr').hidden=!isE;
@@ -738,7 +794,7 @@ document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>tool(b.dataset.t));
 $('sws').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;const i=+b.dataset.i;if(S.tool==='lasso'||S.tool==='text'){S.col.pen=i;if(SEL&&S.tool==='lasso')selColor(i)}else if(SEL&&S.tool==='pen'&&SEL.objs.some(o=>o.t!=='bild'))selColor(i);else S.col[S.tool]=i;ui();drawTools();save()};
 $('ers').onclick=e=>{const b=e.target.closest('.erb');if(b){S.er=b.dataset.e;ui();save()}};
 $('lzs').onclick=e=>{const b=e.target.closest('.lz');if(b){S.lz=b.dataset.l;lp=[];ui();save()}};
-$('szs').onclick=e=>{const b=e.target.closest('.sz');if(b){S.sz[S.tool]=+b.dataset.i;ui();save()}};
+$('szs').onclick=e=>{const b=e.target.closest('.sz');if(b){S.sz[S.tool]=+b.dataset.i;if(S.br)delete S.br[S.tool];ui();save()}};
 function undo(){SEL=null;const h=H_(cur);if(!h.u.length)return;h.r.push(pages[cur].strokes);pages[cur].strokes=h.u.pop();render();save()}
 function redo(){SEL=null;const h=H_(cur);if(!h.r.length)return;h.u.push(pages[cur].strokes);pages[cur].strokes=h.r.pop();render();save()}
 $('undo').onclick=undo;$('redo').onclick=redo;
@@ -748,7 +804,7 @@ $('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
 function addPage(img){pages.splice(cur+1,0,{bg:pages[cur].bg,img:img||null,strokes:[]});hist.splice(cur+1,0,undefined);go(cur+1)}
 $('add').onclick=()=>addPage();
 function inView(o){return o.x>100&&o.x<W-100&&o.y>100&&o.y<H-100}
-function togGeo(){S.geo.on=!S.geo.on;if(S.geo.on&&!inView(S.geo)){S.geo.x=1000;S.geo.y=850;S.geo.a=0}drawTools();ui();save()}
+function togGeo(){S.geo.on=!S.geo.on;if(S.geo.on){S.geo.x=1000;S.geo.y=280;S.geo.a=180}/* immer in Grundstellung, Spitze unten */drawTools();ui();save()}
 function togCmp(){S.cmp.on=!S.cmp.on;if(S.cmp.on&&!inView(S.cmp)){S.cmp.x=1000;S.cmp.y=640}drawTools();ui();save()}
 $('geoB').onclick=togGeo;$('cmpB').onclick=togCmp;$('plotB').onclick=()=>plotDlg();
 $('selDel').onclick=selDel;$('selDup').onclick=selDup;$('selEdit').onclick=()=>{const o=SEL&&SEL.objs[0];if(!o)return;if(o.t==='plot')plotDlg(o);else if(o.t==='tex'){tool('formel');formelOeffnen(o)}else if(o.t==='txt'){const b=objBox(o);tool('text');textTippen(b[2]-8,b[3]-8,o)}};
@@ -841,13 +897,16 @@ $('beamB').onclick=()=>bmDlg();
    Das HTML-Menü oben bleibt nur für Tests im Browser. */
 var lastZ='';/* var statt let: wird schon beim ersten Zeichnen gebraucht */
 function zustandSenden(){if(!(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.zustand))return;const h=H_(cur);
- const z=JSON.stringify({tool:S.tool,cp:S.col.pen,ch:S.col.hl,sp:S.sz.pen,sh:S.sz.hl,se:S.sz.erase,er:S.er||'strich',lz:S.lz||'punkt',nurStift:!!S.penOnly,geo:!!S.geo.on,cmp:!!S.cmp.on,tm:!$('timer').hidden,
-  undo:h.u.length>0,redo:h.r.length>0,cur:cur+1,n:pages.length,zoom:Math.round(V.z*100),bg:pages[cur].bg,bm:S.bm||'seite',geoL:S.geo.L,st:stundenListe(),ue:ueberschrift(pages[cur]),sn:(kopfVon(pages[cur])||{}).titel||'',tx:S.tool==='text'?txZustand():null,fx:S.tool==='formel'?fxZustand():null});
+ const z=JSON.stringify({tool:S.tool,cp:S.col.pen,ch:S.col.hl,sp:S.sz.pen,sh:S.sz.hl,se:S.sz.erase,bp:breite('pen'),bh:breite('hl'),be:breite('erase'),art:S.art||'',er:S.er||'strich',lz:S.lz||'punkt',nurStift:!!S.penOnly,geo:!!S.geo.on,cmp:!!S.cmp.on,tm:!$('timer').hidden,
+  undo:h.u.length>0,redo:h.r.length>0,cur:cur+1,n:pages.length,zoom:Math.round(V.z*100),bg:pages[cur].bg,bm:S.bm||'seite',geoL:S.geo.L,st:stundenListe(),ue:ueberschrift(pages[cur]),sn:(kopfVon(pages[cur])||{}).titel||'',zw:pages.flatMap((p,i)=>p.zwei?[[i,p.pid,TM.hash(JSON.stringify([p.u,p.zwei]))]]:[]),tx:S.tool==='text'?txZustand():null,fx:S.tool==='formel'?fxZustand():null});
  if(z!==lastZ){lastZ=z;webkit.messageHandlers.zustand.postMessage(z)}}
 window.__tafel={
  werkzeug:t=>tool(t),
  farbe:i=>$('sws').querySelectorAll('.sw')[i].click(),
  staerke:i=>$('szs').querySelectorAll('.sz')[i].click(),
+ /* Schieberegler: Breite des aktuellen Werkzeugs in Tafeleinheiten */
+ breite:v=>{const t=S.tool,g=BR[t];if(!g||!(v>0))return;S.br=Object.assign({},S.br,{[t]:Math.max(g[0],Math.min(g[1],Math.round(v)))});ui();save()},
+ linienart:v=>{S.art=v==='s'||v==='p'?v:'';ui();save()},
  radierer:v=>{S.er=v;ui();save()},
  laser:v=>{S.lz=v;lp=[];ui();save()},
  nurStift:()=>$('penOnly').click(),
@@ -867,11 +926,16 @@ window.__tafel={
    (webkit.messageHandlers.dialog); die App ruft danach __tafel.plotAnwenden / plotLoeschen / plotNeu / loeschenAusfuehren auf. */
 /* ---------- Text-Werkzeug, Version 2 (Wünsche Nutzer 18.12.2026) ----------
    Mit „Text“ auf die Seite tippen: Dort öffnet sich ein Textfeld direkt auf der Tafel (#txtEd, contenteditable – Tastatur
-   oder Pencil-Kritzeln) mit Leiste (#txtBar): Schriftart (Normal, Schreibschrift, Handschrift, Locker), Vorlagen
-   (Überschrift, Zwischenüberschrift, Text), Größe in pt, fett/kursiv/unterstrichen, Farbe, Zeilenabstand (Auto,
+   oder Pencil-Kritzeln) mit Leiste oben in der zweiten Zeile (App: TextLeiste in Menue.swift, Web: stiftLeiste in tafel-zusatz.js):
+   Schriftart, Größe in pt, fett/kursiv/unterstrichen, Farbe, Ausrichtung, Zeilenabstand (stufenlos oder
    1 Reihe, 2 Reihen = Karo- bzw. Linienabstand; dann sitzt jede Zeile auf einer Linie). Formatiert wird, was markiert
    ist (auch einzelne Buchstaben); ohne Markierung gilt es fürs Weiterschreiben. Daneben tippen = fertig.
-   Gespeichert: {t:'txt',a:'l',runs:[{s,f,c,ff,b,i,u}],s(Klartext),x,y(linke obere Ecke),f,c,lh(0 = auto)}. */
+   Gespeichert: {t:'txt',a:'l',runs:[{s,f,c,ff,b,i,u}],s(Klartext),x,y(linke obere Ecke),f,c,lh(fester Abstand in Reihen), za(Faktor, ohne = 1,25),
+   al('m' = zentriert, 'r' = rechts, ohne = links)}. x ist immer die linke Kante der breitesten Zeile. */
+function alF(al){return al==='m'?.5:al==='r'?1:0}/* function: wird schon beim ersten Zeichnen gebraucht */
+function txtB(s){return Math.max(0,...txtZeilen(s).map(z=>z.w))}
+/* Textfarben in der Palette: Stiftfarben und sechs dazu */
+const TXF=[...COL.pen,'#7a1f2b','#1f3f66','#255a41','#f06fa4','#7fc8b8','#ffffff'];
 function runFont(r){return `${r.i?'italic ':''}${r.b?700:400} ${r.f}px ${FF[r.ff]||FF.n},-apple-system,sans-serif`}
 function txtRuns(s){return s.runs||[{s:String(s.s),f:s.f,c:s.c}]}
 function rasterLinien(){return pages[cur].bg==='linien'?[90,75]:[GY,50]}
@@ -880,9 +944,9 @@ function txtZeilen(s){const R=txtRuns(s),lines=[[]];for(const r of R)String(r.s)
  return lines.map(segs=>{let w=0,A=0,D=0,mf=0;
   if(!segs.length){MESS.font=runFont(fb);const m=MESS.measureText('Hg');A=m.fontBoundingBoxAscent||fb.f*.8;D=m.fontBoundingBoxDescent||fb.f*.25;mf=fb.f}
   for(const sg of segs){MESS.font=runFont(sg.r);const m=MESS.measureText(sg.t);sg.w=m.width;w+=sg.w;A=Math.max(A,m.fontBoundingBoxAscent||sg.r.f*.8);D=Math.max(D,m.fontBoundingBoxDescent||sg.r.f*.25);mf=Math.max(mf,sg.r.f);fb=sg.r}
-  const L=s.lh||mf*1.25;return{segs,w,A,D,L,base:(L-(A+D))/2+A}})}
-function txtZeichnen(c,s){const Z=txtZeilen(s);c.save();c.translate(s.x,s.y);if(s.r)c.rotate(s.r);c.textAlign='left';c.textBaseline='alphabetic';let top=0;
- for(const z of Z){let x=0;const b=top+z.base;for(const sg of z.segs){c.font=runFont(sg.r);c.fillStyle=sg.r.c||s.c||'#1a1a1a';c.fillText(sg.t,x,b);
+  const L=s.lh||mf*(s.za||1.25);return{segs,w,A,D,L,base:(L-(A+D))/2+A}})}
+function txtZeichnen(c,s){const Z=txtZeilen(s);c.save();c.translate(s.x,s.y);if(s.r)c.rotate(s.r);c.textAlign='left';c.textBaseline='alphabetic';let top=0;const B=Math.max(0,...Z.map(z=>z.w)),q=alF(s.al);
+ for(const z of Z){let x=(B-z.w)*q;const b=top+z.base;for(const sg of z.segs){c.font=runFont(sg.r);c.fillStyle=sg.r.c||s.c||'#1a1a1a';c.fillText(sg.t,x,b);
   if(sg.r.u)c.fillRect(x,b+Math.max(2,sg.r.f*.09),sg.w,Math.max(2,sg.r.f*.06));x+=sg.w}top+=z.L}c.restore()}
 function runStil(r){return `font-size:${r.f}px;color:${r.c||'#1a1a1a'};font-family:${FF[r.ff]||FF.n},-apple-system,sans-serif;font-weight:${r.b?700:400};font-style:${r.i?'italic':'normal'};text-decoration:${r.u?'underline':'none'}`}
 function edHTML(R){const h=R.map(r=>String(r.s).split('\n').map(t=>t?`<span style="${runStil(r)}">${esc(t)}</span>`:'').join('<br>')).join('');
@@ -903,60 +967,47 @@ function edRuns(){const ed=$('txtEd'),out=[];
 function edLeer(){return!$('txtEd').textContent.replace(/\u200B/g,'')}
 /* Lage des Textfelds: Anker = gewünschte erste Grundlinie. Mit Zeilenabstand in Reihen rastet sie auf die nächste Karo-/Linienreihe. */
 function edPlace(){if(!TXT_ED)return;const E=TXT_ED,ed=$('txtEd'),R=edLeer()?[Object.assign({s:'H'},edStil(ed))]:edRuns();
- const z0=txtZeilen({runs:R,lh:E.lh})[0];let base=E.anker;
+ ed.style.textAlign=E.al==='m'?'center':E.al==='r'?'right':'left';ed.style.lineHeight=E.lh?E.lh+'px':String(E.za||1.25);E.x=E.ax-ed.offsetWidth*alF(E.al);
+ const z0=txtZeilen({runs:R,lh:E.lh,za:E.za})[0];let base=E.anker;
  if(E.lh){const [g0,st]=rasterLinien();base=g0+Math.round((E.anker-g0)/st)*st}
  E.y=base-z0.base;
  const br=board.getBoundingClientRect(),sr=$('stage').getBoundingClientRect(),k=BASE*V.z;
  ed.style.left=(br.left-sr.left+(E.x-V.px)*k)+'px';ed.style.top=(br.top-sr.top+(E.y-V.py)*k)+'px';
- ed.style.transform=`scale(${k})`;ed.style.lineHeight=E.lh?E.lh+'px':'1.25';
- const gf=$('txtGriff');gf.hidden=false;gf.style.left=(parseFloat(ed.style.left)-58)+'px';gf.style.top=(parseFloat(ed.style.top)-8)+'px';
- const bar=$('txtBar');bar.hidden=!!window.TAFEL_EINGEBETTET;/* in der App: Leiste der App unter der Werkzeugzeile */const er=ed.getBoundingClientRect(),bh=bar.offsetHeight,bw=bar.offsetWidth;
- let top=er.top-sr.top-bh-18;if(top<4)top=er.bottom-sr.top+18;let left=Math.max(4,Math.min(sr.width-bw-4,er.left-sr.left-10));
- bar.style.top=top+'px';bar.style.left=left+'px'}
-function edLeiste(){const bar=$('txtBar'),ff=Object.keys(FF).map(k=>`<button data-a="ff" data-v="${k}" style="font-family:${FF[k]},-apple-system,sans-serif">${FFN[k]}</button>`).join('');
- const reihe=pages[cur].bg==='linien'?'Linie':'Karo';
- bar.innerHTML=`<div class="zeile">${ff}<span class="tr"></span><button data-a="vl" data-v="ue" style="font-weight:700">Überschrift</button><button data-a="vl" data-v="zw" style="font-weight:600">Zwischenüberschrift</button><button data-a="vl" data-v="tx">Text</button></div>`+
-  `<div class="zeile"><button data-a="gr" data-v="-1">−</button><button class="ptw" data-a="grw" id="edPt">28 pt</button><button data-a="gr" data-v="1">+</button><span class="tr"></span>`+
-  `<button data-a="b" style="font-weight:800">B</button><button data-a="i" style="font-style:italic;font-family:Georgia,serif">I</button><button data-a="u" style="text-decoration:underline">U</button><span class="tr"></span>`+
-  COL.pen.map(c=>`<button class="tsw" data-a="farbe" data-v="${c}" style="background:${c}"></button>`).join('')+`<span class="tr"></span>`+
-  `<span class="klein">Zeilen</span><button data-a="lh" data-v="0">Auto</button><button data-a="lh" data-v="1">1 ${reihe}</button><button data-a="lh" data-v="2">2 ${reihe}s</button><span class="tr"></span><button class="fertig" data-a="fertig">Fertig</button></div>`}
+ ed.style.transform=`scale(${k})`;
+ const gf=$('txtGriff');gf.hidden=false;gf.style.left=(parseFloat(ed.style.left)-58)+'px';gf.style.top=(parseFloat(ed.style.top)-8)+'px';}
 function edUpdate(){if(!TXT_ED)return;const ed=$('txtEd'),sel=getSelection();let el=ed;
  if(sel.rangeCount&&ed.contains(sel.anchorNode))el=sel.anchorNode.nodeType===3?sel.anchorNode.parentElement:sel.anchorNode;
- const st=edStil(el),bar=$('txtBar'),q=c=>{try{return document.queryCommandState(c)}catch(_){return false}},leer=edLeer();
- const set=(sel_,an)=>{const b=bar.querySelector(sel_);if(b)b.setAttribute('aria-pressed',!!an)};
- set('[data-a=b]',leer?st.b:q('bold'));set('[data-a=i]',leer?st.i:q('italic'));set('[data-a=u]',leer?st.u:q('underline'));
- bar.querySelectorAll('[data-a=ff]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(st.ff||'n')));
- bar.querySelectorAll('[data-a=farbe]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v.toLowerCase()===st.c.toLowerCase()));
- bar.querySelectorAll('[data-a=lh]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===TXT_ED.mode));
- const pt=$('edPt');if(pt)pt.textContent=Math.round(st.f/PT)+' pt';
- TX_ED={offen:true,ff:st.ff||'n',b:!!(leer?st.b:q('bold')),i:!!(leer?st.i:q('italic')),u:!!(leer?st.u:q('underline')),c:st.c,pt:Math.round(st.f/PT),mode:TXT_ED.mode};zustandSenden()}
+ const st=edStil(el),W_=TXT_ED.warte;/* ohne Markierung gewählt, gilt fürs Weiterschreiben: schon anzeigen */
+ if(W_){if(sel.isCollapsed)Object.assign(st,W_);else TXT_ED.warte=null}
+ const q=c=>{try{return document.queryCommandState(c)}catch(_){return false}},leer=edLeer();
+ TX_ED={offen:true,ff:st.ff||'n',b:!!(leer?st.b:q('bold')),i:!!(leer?st.i:q('italic')),u:!!(leer?st.u:q('underline')),c:st.c,pt:Math.round(st.f/PT),mode:TXT_ED.mode,al:TXT_ED.al||'l',za:TXT_ED.za||1.25};zustandSenden()}
 /* Vorgaben für den nächsten Text (Leiste ohne offenes Textfeld) */
 function txtVorgabe(a,v){const T=S.txtStil=S.txtStil||{},pt=Math.round((S.txtGr||28*PT)/PT);
  if(a==='ff')T.ff=v;else if(a==='b'||a==='i'||a==='u')T[a]=T[a]?0:1;else if(a==='farbe')T.c=v;
  else if(a==='gr'||a==='grw'){const n=+v>0||a==='grw'?(GROESSEN.find(g=>g>pt)||72):([...GROESSEN].reverse().find(g=>g<pt)||12);S.txtGr=Math.round(n*PT*10)/10}
- else if(a==='lh')S.txtMode=+v;
+ else if(a==='lh'){S.txtMode=+v;S.txtZa=0}
+ else if(a==='za'){S.txtZa=+v;S.txtMode=0}
+ else if(a==='al')S.txtAl=v==='l'?'':v;
  else if(a==='grs')S.txtGr=Math.round(+v*PT*10)/10;
- else if(a==='vl'){const V_={ue:[40,1,1,COL.pen[1]],zw:[32,1,0,COL.pen[0]],tx:[28,0,0,COL.pen[0]]}[v];if(V_){S.txtGr=Math.round(V_[0]*PT*10)/10;T.b=V_[1];T.u=V_[2];T.i=0;T.c=V_[3]}}
  save();zustandSenden()}
 function txZustand(){if(TXT_ED&&TX_ED)return TX_ED;
  if(TXT_SEL){const o=TXT_SEL,R=o.runs||[{f:o.f,c:o.c}],r0=R[0],alle=k=>R.every(r=>r[k]);
-  return{offen:false,auswahl:true,ff:r0.ff||'n',b:alle('b'),i:alle('i'),u:alle('u'),c:r0.c||o.c||'#1a1a1a',pt:Math.round(r0.f/PT),mode:o.lh?Math.max(1,Math.round(o.lh/rasterLinien()[1])):0}}const T=S.txtStil||{};
- return{offen:false,ff:T.ff||'n',b:!!T.b,i:!!T.i,u:!!T.u,c:T.c||COL.pen[S.col.pen],pt:Math.round((S.txtGr||28*PT)/PT),mode:S.txtMode||0}}
+  return{offen:false,auswahl:true,ff:r0.ff||'n',b:alle('b'),i:alle('i'),u:alle('u'),c:r0.c||o.c||'#1a1a1a',pt:Math.round(r0.f/PT),mode:o.lh?Math.max(1,Math.round(o.lh/rasterLinien()[1])):0,al:o.al||'l',za:o.za||1.25}}const T=S.txtStil||{};
+ return{offen:false,ff:T.ff||'n',b:!!T.b,i:!!T.i,u:!!T.u,c:T.c||COL.pen[S.col.pen],pt:Math.round((S.txtGr||28*PT)/PT),mode:S.txtMode||0,al:S.txtAl||'l',za:S.txtZa||1.25}}
 /* Format anwenden: auf die Markierung (WebKit execCommand mit CSS-Stil); im leeren Feld auf das Feld selbst. */
 function edCmd(cmd,val){const ed=$('txtEd');
  if(edLeer()){const m={bold:['fontWeight','700','400'],italic:['fontStyle','italic','normal'],underline:['textDecoration','underline','none']};
   if(m[cmd]){const [k,an,aus]=m[cmd];ed.style[k]=ed.style[k]===an?aus:an}else if(cmd==='foreColor')ed.style.color=val;else if(cmd==='fontName')ed.style.fontFamily=val;else if(cmd==='fontSize')ed.style.fontSize=ED_GR+'px';
   edPlace();edUpdate();return}
- document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,val);edNorm();edPlace();edUpdate()}
+ const w=TXT_ED&&TXT_ED.warte;/* execCommand meldet selbst ein input-Ereignis, das warte leert */
+ document.execCommand('styleWithCSS',false,true);document.execCommand(cmd,false,val);edNorm();if(TXT_ED)TXT_ED.warte=w;
+ const s=getSelection(),n=cmd==='foreColor'?{c:val}:cmd==='fontSize'?{f:ED_GR}:cmd==='fontName'?{ff:ffKey(val)}:null;
+ if(n&&TXT_ED&&s.isCollapsed)TXT_ED.warte=Object.assign(TXT_ED.warte||{},n);
+ edPlace();edUpdate()}
 /* WebKit kennt bei fontSize nur 1–7: „7“ setzen und danach in echte Größe umschreiben. */
 function edNorm(){const ed=$('txtEd');ed.querySelectorAll('[style*="font-size"]').forEach(el=>{if(/large|small|medium/.test(el.style.fontSize))el.style.fontSize=ED_GR+'px'});
  ed.querySelectorAll('font[size]').forEach(f=>{f.removeAttribute('size');f.style.fontSize=ED_GR+'px'})}
 function edGroesse(u){ED_GR=Math.round(u*10)/10;edCmd('fontSize','7')}
-function edAlles(){const s=getSelection();if(s.isCollapsed&&!edLeer()){const r=document.createRange();r.selectNodeContents($('txtEd'));s.removeAllRanges();s.addRange(r)}}
-function edSetze(cmd,an){const ist=edLeer()?!!edStil($('txtEd'))[cmd[0]]:document.queryCommandState(cmd);if(ist!==an)edCmd(cmd)}
-function edVorlage(v){edAlles();const V_={ue:[40,1,1,COL.pen[1]],zw:[32,1,0,COL.pen[0]],tx:[28,0,0,COL.pen[0]]}[v];
- edGroesse(V_[0]*PT);edSetze('bold',!!V_[1]);edSetze('underline',!!V_[2]);edSetze('italic',false);edCmd('foreColor',V_[3]);
- const s=getSelection();if(!edLeer()&&s.rangeCount)s.collapseToEnd()}
 /* Tipp ins Leere mit dem Text-Werkzeug: offenes Feld fertig machen, sonst Auswahl aufheben, sonst neues Feld */
 function textLeerTipp(x,y){if(TXT_ED)txtFertig();else if(TXT_SEL){TXT_SEL=null;drawTools();zustandSenden()}else textTippen(x,y)}
 function txtRahmen(c,o){const b=objBox(o);c.save();c.strokeStyle='#0f6b73';c.lineWidth=3;c.setLineDash([12,8]);c.strokeRect(b[0]-6,b[1]-6,b[2]-b[0]+12,b[3]-b[1]+12);c.restore()}
@@ -965,16 +1016,17 @@ function txtAlsRuns(o){const c=deep(o);if(c.runs)return c;c.runs=[{s:String(o.s)
  if(o.a!=='l')c.x=o.x-txtBreite(o,String(o.s).split('\n'))/2;c.a='l';c.y=anker-txtZeilen(c)[0].base;return c}
 /* Leiste bei ausgewähltem Textfeld: Format auf den ganzen Text anwenden (rückgängig machbar) */
 function txtGanzFormat(a,v){const st=pages[cur].strokes,i=st.indexOf(TXT_SEL);if(i<0)return;mark();
- const c=txtAlsRuns(TXT_SEL),R=c.runs,alle=k=>R.every(r=>r[k]),anker=c.y+txtZeilen(c)[0].base;
+ const c=txtAlsRuns(TXT_SEL),R=c.runs,alle=k=>R.every(r=>r[k]),anker=c.y+txtZeilen(c)[0].base,ax=c.x+txtB(c)*alF(c.al);
  const setz=(k,an)=>R.forEach(r=>{if(an)r[k]=1;else delete r[k]});
  if(a==='ff')R.forEach(r=>{if(v==='n')delete r.ff;else r.ff=v});
  else if(a==='b'||a==='i'||a==='u')setz(a,!alle(a));
  else if(a==='farbe'){R.forEach(r=>r.c=v);c.c=v}
  else if(a==='grs')R.forEach(r=>r.f=Math.round(+v*PT*10)/10);
  else if(a==='gr'||a==='grw')R.forEach(r=>{const pt=Math.round(r.f/PT),n=+v>0||a==='grw'?(GROESSEN.find(g=>g>pt)||72):([...GROESSEN].reverse().find(g=>g<pt)||12);r.f=Math.round(n*PT*10)/10});
- else if(a==='vl'){const V_={ue:[40,1,1,COL.pen[1]],zw:[32,1,0,COL.pen[0]],tx:[28,0,0,COL.pen[0]]}[v];
-  if(V_){R.forEach(r=>{r.f=Math.round(V_[0]*PT*10)/10;r.c=V_[3]});setz('b',!!V_[1]);setz('u',!!V_[2]);setz('i',false);c.c=V_[3]}}
- else if(a==='lh'){const m=+v;if(m)c.lh=m*rasterLinien()[1];else delete c.lh}
+ else if(a==='lh'){const m=+v;delete c.za;if(m)c.lh=m*rasterLinien()[1];else delete c.lh}
+ else if(a==='za'){delete c.lh;c.za=+v}
+ else if(a==='al'){if(v==='l')delete c.al;else c.al=v}
+ if(a!=='al'&&alF(c.al))c.x=Math.round((ax-txtB(c)*alF(c.al))*10)/10;
  c.f=R[0].f;c.y=Math.round((anker-txtZeilen(c)[0].base)*10)/10;txtEinrasten(c);st[i]=c;TXT_SEL=c;render();drawTools();save();zustandSenden()}
 function txtTreffer(x,y){const p=pages[cur];for(let i=p.strokes.length-1;i>=0;i--){const q=p.strokes[i];if(q.t==='txt'&&txtIn(q,x,y,10))return q}return null}
 /* Text mit festem Zeilenabstand: erste Grundlinie auf die nächste Karo-/Linienreihe schieben */
@@ -986,55 +1038,51 @@ function textTippen(x,y,ziel){const p=pages[cur];let o=ziel||txtTreffer(x,y);TXT
   if(o.runs)ox=o.x}
  else{R=[];anker=y}
  const mode=o?(o.lh?Math.max(1,Math.round(o.lh/(rasterLinien()[1])))||0:0):(S.txtMode||0);
- TXT_ED={o,seite:p,x:o?ox:x,y:0,anker,mode,lh:o?(o.lh||0):mode*rasterLinien()[1]};
+ TXT_ED={o,seite:p,x:o?ox:x,y:0,anker,mode,lh:o?(o.lh||0):mode*rasterLinien()[1],za:(o?o.za:S.txtZa)||0,al:(o?o.runs&&o.al:S.txtAl)||''};
+ TXT_ED.ax=TXT_ED.x+(o&&TXT_ED.al?txtB(o)*alF(TXT_ED.al):0);
  ED_GR=o?(R[0].f):(S.txtGr||Math.round(28*PT*10)/10);
  ed.removeAttribute('style');ed.style.fontSize=ED_GR+'px';const T=S.txtStil||{};ed.style.color=o?(R[0].c||'#1a1a1a'):(T.c||COL.pen[S.col.pen]);
  if(!o){ed.style.fontFamily=FF[T.ff||'n']+',-apple-system,sans-serif';ed.style.fontWeight=T.b?'700':'400';ed.style.fontStyle=T.i?'italic':'normal';ed.style.textDecoration=T.u?'underline':'none'}
- ed.innerHTML=edHTML(R);ed.hidden=false;edLeiste();render();edPlace();
+ ed.innerHTML=edHTML(R);ed.hidden=false;render();edPlace();
  ed.focus();let r=null;
  /* Bei einem vorhandenen Text den Cursor dorthin setzen, wo getippt wurde (sonst ans Ende) */
  if(o&&document.caretRangeFromPoint){const br=board.getBoundingClientRect(),k=BASE*V.z,q=document.caretRangeFromPoint(br.left+(x-V.px)*k,br.top+(y-V.py)*k);if(q&&ed.contains(q.startContainer))r=q}
  if(!r){r=document.createRange();r.selectNodeContents(ed);r.collapse(false)}const sel=getSelection();sel.removeAllRanges();sel.addRange(r);edUpdate()}
 function txtFertig(){if(!TXT_ED)return;const E=TXT_ED,ed=$('txtEd'),R=edLeer()?[]:edRuns();TXT_ED=null;
- ed.hidden=true;$('txtBar').hidden=true;$('txtGriff').hidden=true;ed.blur();ed.innerHTML='';TX_ED=null;
+ ed.hidden=true;$('txtGriff').hidden=true;ed.blur();ed.innerHTML='';TX_ED=null;
+ if(R.length&&E.al)E.x=E.ax-txtB({runs:R})*alF(E.al);/* genau gemessen, damit das Feld beim Öffnen nicht wandert */
  const p=E.seite,text=R.map(r=>r.s).join(''),i=E.o?p.strokes.indexOf(E.o):-1;
  const neu=text.trim()?{t:'txt',a:'l',runs:R,s:text,x:Math.round(E.x*10)/10,y:Math.round(E.y*10)/10,f:R[0].f,c:R[0].c}:null;
- if(neu&&E.lh)neu.lh=E.lh;if(neu&&E.o&&E.o.r)neu.r=E.o.r;
- const unveraendert=E.o&&neu&&JSON.stringify(E.o.runs||null)===JSON.stringify(neu.runs)&&E.o.x===neu.x&&E.o.y===neu.y&&(E.o.lh||0)===(neu.lh||0);
+ if(neu&&E.lh)neu.lh=E.lh;else if(neu&&E.za)neu.za=E.za;if(neu&&E.al)neu.al=E.al;if(neu&&E.o&&E.o.r)neu.r=E.o.r;
+ const unveraendert=E.o&&neu&&JSON.stringify(E.o.runs||null)===JSON.stringify(neu.runs)&&E.o.x===neu.x&&E.o.y===neu.y&&(E.o.lh||0)===(neu.lh||0)&&(E.o.za||0)===(neu.za||0)&&(E.o.al||'')===(neu.al||'');
  if(E.o&&i>=0&&!unveraendert){const h=H_(pages.indexOf(p));h.u.push(p.strokes.slice());h.r=[];if(neu)p.strokes[i]=neu;else p.strokes.splice(i,1)}
  else if(!E.o&&neu){const h=H_(pages.indexOf(p));h.u.push(p.strokes.slice());h.r=[];p.strokes.push(neu)}
- S.txtGr=ED_GR;S.txtMode=E.mode;render();save();ui();zustandSenden()}
-(function(){const ed=$('txtEd'),bar=$('txtBar');
+ S.txtGr=ED_GR;S.txtMode=E.mode;S.txtZa=E.za;S.txtAl=E.al;render();save();ui();zustandSenden()}
+(function(){const ed=$('txtEd');
  ed.addEventListener('beforeinput',e=>{if(e.inputType==='insertParagraph'){e.preventDefault();document.execCommand('insertLineBreak')}});
- ed.addEventListener('input',()=>{edNorm();edPlace();edUpdate()});
+ ed.addEventListener('input',()=>{if(TXT_ED)TXT_ED.warte=null;edNorm();edPlace();edUpdate()});
  ed.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData&&e.clipboardData.getData('text/plain'))||'';t.split(/\r?\n/).forEach((z,i)=>{if(i)document.execCommand('insertLineBreak');if(z)document.execCommand('insertText',false,z)})});
- ed.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')txtFertig()});
+ /* Cursor woanders hingesetzt: dort gilt wieder das Format der Stelle */
+ ed.addEventListener('pointerdown',()=>{if(TXT_ED)TXT_ED.warte=null});
+ ed.addEventListener('keydown',e=>{e.stopPropagation();if(TXT_ED&&/^(Arrow|Home|End|Page)/.test(e.key))TXT_ED.warte=null;if(e.key==='Escape')txtFertig()});
  document.addEventListener('selectionchange',()=>{if(TXT_ED)edUpdate()});
-/* Leiste: Auf dem iPad verschluckt preventDefault beim Berühren den „click“ – deshalb beim Loslassen auslösen.
-    preventDefault beim Berühren bleibt nötig, sonst verliert das Textfeld Fokus und Markierung. */
- let barDown=null;
- bar.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();barDown=b;b.classList.add('druck')});
- for(const t of['mousedown','touchstart'])bar.addEventListener(t,e=>{if(e.target.closest('button'))e.preventDefault()},{passive:false});
- const los=e=>{const d=barDown;barDown=null;if(d)d.classList.remove('druck');if(e.type!=='pointerup'||!d||!TXT_ED)return;
-  const r=d.getBoundingClientRect();if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8)return;e.preventDefault();edAktion(d)};
- bar.addEventListener('pointerup',los);bar.addEventListener('pointercancel',los);
- function edAktion(b){textFormat(b.dataset.a,b.dataset.v)}
- window.textFormat=function(a,v){const ed=$('txtEd');if(!TXT_ED){if(TXT_SEL&&a!=='fertig')txtGanzFormat(a,v);else if(a==='fertig'){TXT_SEL=null;drawTools();zustandSenden()}else txtVorgabe(a,v);return}if(document.activeElement!==ed)ed.focus();
+ window.textFormat=function(a,v){const ed=$('txtEd');if(!TXT_ED){if(TXT_SEL&&a!=='fertig')txtGanzFormat(a,v);else if(a==='fertig'){TXT_SEL=null;drawTools();zustandSenden()}else txtVorgabe(a,v);return}if(a!=='za'&&document.activeElement!==ed)ed.focus();/* beim Ziehen am Regler den Regler nicht stören */
   if(a==='fertig')txtFertig();
   else if(a==='b')edCmd('bold');else if(a==='i')edCmd('italic');else if(a==='u')edCmd('underline');
   else if(a==='farbe')edCmd('foreColor',v);else if(a==='ff')edCmd('fontName',FF[v]+', -apple-system, sans-serif');
-  else if(a==='vl')edVorlage(v);
   else if(a==='grs')edGroesse(+v*PT);
   else if(a==='gr'||a==='grw'){const sel=getSelection();let el=$('txtEd');if(sel.rangeCount&&el.contains(sel.anchorNode))el=sel.anchorNode.nodeType===3?sel.anchorNode.parentElement:sel.anchorNode;
-   const pt=Math.round(edStil(el).f/PT);let n=pt;if(a==='grw')n=GROESSEN.find(g=>g>pt)||GROESSEN[0];else if(+v>0)n=GROESSEN.find(g=>g>pt)||72;else n=[...GROESSEN].reverse().find(g=>g<pt)||12;edGroesse(n*PT)}
-  else if(a==='lh'){TXT_ED.mode=+v;TXT_ED.lh=+v*rasterLinien()[1];edPlace();edUpdate()}}})();
+   const pt=TX_ED?TX_ED.pt:Math.round(edStil(el).f/PT);let n=pt;if(a==='grw')n=GROESSEN.find(g=>g>pt)||GROESSEN[0];else if(+v>0)n=GROESSEN.find(g=>g>pt)||72;else n=[...GROESSEN].reverse().find(g=>g<pt)||12;edGroesse(n*PT)}
+  else if(a==='lh'){TXT_ED.mode=+v;TXT_ED.lh=+v*rasterLinien()[1];TXT_ED.za=0;edPlace();edUpdate()}
+  else if(a==='za'){TXT_ED.za=+v;TXT_ED.mode=TXT_ED.lh=0;edPlace();edUpdate()}
+  else if(a==='al'){const E=TXT_ED;E.al=v==='l'?'':v;if(!edLeer())E.ax=E.x+ed.offsetWidth*alF(E.al);edPlace();edUpdate()}}})();
 board.addEventListener('pointerup',()=>{if(TXT_ED&&document.activeElement!==$('txtEd'))$('txtEd').focus()});
 /* Griff am Textfeld: ziehen verschiebt das Feld (Finger oder Stift), die Tastatur bleibt offen */
 (function(){const gf=$('txtGriff');let gz=null;
  for(const t of['touchstart','mousedown'])gf.addEventListener(t,e=>e.preventDefault(),{passive:false});
- gf.addEventListener('pointerdown',e=>{if(!TXT_ED)return;e.preventDefault();e.stopPropagation();try{gf.setPointerCapture(e.pointerId)}catch(_){}gz={id:e.pointerId,cx:e.clientX,cy:e.clientY,x:TXT_ED.x,a:TXT_ED.anker}});
+ gf.addEventListener('pointerdown',e=>{if(!TXT_ED)return;e.preventDefault();e.stopPropagation();try{gf.setPointerCapture(e.pointerId)}catch(_){}gz={id:e.pointerId,cx:e.clientX,cy:e.clientY,x:TXT_ED.ax,a:TXT_ED.anker}});
  gf.addEventListener('pointermove',e=>{if(!gz||e.pointerId!==gz.id||!TXT_ED)return;e.preventDefault();const k=BASE*V.z;
-  TXT_ED.x=gz.x+(e.clientX-gz.cx)/k;TXT_ED.anker=gz.a+(e.clientY-gz.cy)/k;edPlace()});
+  TXT_ED.ax=gz.x+(e.clientX-gz.cx)/k;TXT_ED.anker=gz.a+(e.clientY-gz.cy)/k;edPlace()});
  const aus=e=>{if(gz&&e.pointerId===gz.id)gz=null};gf.addEventListener('pointerup',aus);gf.addEventListener('pointercancel',aus)})();
 function dialogNativ(d){try{webkit.messageHandlers.dialog.postMessage(JSON.stringify(d))}catch(_){}}
 function plotAnwenden(d){const p=pages[cur],T=PR&&PR.target,fs=[];
@@ -1201,21 +1249,61 @@ window.__tafel.formel=(a,v)=>window.formelAktion(a,v);
   "@font-face{font-family:'TafelSans';font-weight:700;src:url('Schriften/SourceSans3-Bold.ttf')}"+
   "@font-face{font-family:'TafelSchreib';font-weight:100 900;src:url('Schriften/PlaywriteDEGrund.ttf')}"+
   "@font-face{font-family:'TafelHand';src:url('Schriften/PatrickHand-Regular.ttf')}"+
-  "@font-face{font-family:'TafelLocker';font-weight:100 900;src:url('Schriften/Caveat.ttf')}";
+  "@font-face{font-family:'TafelLocker';font-weight:100 900;src:url('Schriften/Caveat.ttf')}"+
+  "@font-face{font-family:'TafelMadi';src:url('Schriften/MsMadi-Regular.ttf')}"+
+  "@font-face{font-family:'TafelSchmal';src:url('Schriften/Pompiere-Regular.ttf')}"+
+  "@font-face{font-family:'TafelKlar';font-weight:100 900;src:url('Schriften/Lexend.ttf')}"+
+  "@font-face{font-family:'TafelBuch';font-weight:400 700;src:url('Schriften/Lora.ttf')}"+
+  "@font-face{font-family:'TafelRund';font-weight:300 700;src:url('Schriften/Fredoka.ttf')}"+
+  "@font-face{font-family:'TafelComic';font-weight:400;src:url('Schriften/ComicNeue.ttf')}"+
+  "@font-face{font-family:'TafelComic';font-weight:700;src:url('Schriften/ComicNeue-Bold.ttf')}"+
+  "@font-face{font-family:'TafelNotiz';src:url('Schriften/Kalam.ttf')}"+
+  "@font-face{font-family:'TafelSkizze';src:url('Schriften/ArchitectsDaughter.ttf')}"+
+  "@font-face{font-family:'TafelCourier';font-weight:400;src:url('Schriften/CourierPrime.ttf')}"+
+  "@font-face{font-family:'TafelCourier';font-weight:700;src:url('Schriften/CourierPrime-Bold.ttf')}"+
+  "@font-face{font-family:'TafelPlakat';src:url('Schriften/AmaticSC-Bold.ttf')}";
  document.head.appendChild(st);
- if(document.fonts)Promise.all([document.fonts.load("700 56px TafelSans"),document.fonts.load("400 23px TafelSans"),document.fonts.load("400 40px TafelSchreib"),document.fonts.load("400 40px TafelHand"),document.fonts.load("400 40px TafelLocker")]).then(()=>{try{render()}catch(_){}},()=>{})})();
+ /* Laden und dann neu zeichnen. Direkt beim Start kennt Safari/iPad die Schriften noch nicht, und ein zu früher Ladeversuch bekommt
+    dort nie eine Antwort. Deshalb nicht darauf warten, sondern alle 250 ms nachsehen und noch einmal anstoßen, bis alle da sind. */
+ if(!document.fonts)return;const malen=()=>{try{render()}catch(_){}},alle=['700 56px TafelSans','400 23px TafelSans',...Object.values(FF).slice(1).flatMap(f=>['400 40px '+f,'700 40px '+f])];
+ /* Unbenutzte Schriften wirft Safari/iPad zwischendurch weg und lädt sie beim nächsten Gebrauch neu: danach noch einmal zeichnen. */
+ let mz=0;document.fonts.addEventListener('loadingdone',()=>{clearTimeout(mz);mz=setTimeout(()=>{if(!TXT_ED)malen();else edPlace()},30)});
+ let n=0,da=0;const laden=()=>{const g=[...document.fonts].filter(f=>f.status==='loaded').length;if(g>da){da=g;malen()}if(g&&g===document.fonts.size||n++>60)return;
+  for(const s of alle)document.fonts.load(s,'Hg').catch(()=>{});setTimeout(laden,250)};laden()})();
 function kopfDatum(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?`${m[3]}.${m[2]}.${m[1]}`:''}
+/* Klasse vorn in der Kopfzeile (Wunsch Nutzer 02.01.2027). Sie steht nicht in den Seiten (Umbenennen geht so überall); die App gibt sie mit.
+   Bilder für Webseite, PDF und Übersichten bleiben ohne Klasse (KLASSE_AUS). */
+/* Maße der Kopfzeile: Schriftgröße, Anfänge und die antippbaren Teile [{x0,x1,art}] */
+function kopfMass(c,st,titel){const L=50,f=(b,g)=>{c.font=`${b} ${g}px TafelSans,-apple-system,sans-serif`},t=(titel!=null?titel:st.titel)||'',dt=kopfDatum(st.datum);
+ let teile=[[KLASSE_AUS?'':st.kurs||KLASSE,'klasse'],[st.thema,'thema'],[st.unterthema,'thema']].filter(a=>a[0]),g,wp,wt,wd;
+ const mess=()=>{f(400,g);wp=c.measureText(teile.map(a=>a[0]+'  ›  ').join('')).width;wd=c.measureText(dt).width;f(700,g);wt=c.measureText(t).width;return wp+wt+wd+60>W-2*L},klein=()=>{g=38;while(mess()&&g>24)g-=2;return mess()};
+ /* sehr lang: lieber ohne Klasse als ins Datum hinein */if(klein()&&teile.length>1&&teile[0][1]==='klasse'){teile=teile.slice(1);klein()}
+ f(400,g);let s='';const zonen=teile.map(a=>{const x0=L+c.measureText(s).width;s+=a[0];const x1=L+c.measureText(s).width;s+='  ›  ';return{x0,x1,art:a[1]}});
+ return{L,g,pfad:s,t,dt,wp,zonen}}
 function stundenKopf(c,st,titel,bg){c.save();c.textBaseline='alphabetic';
  /* Schmale Kopfzeile (Wunsch Nutzer 18.12.): eine Zeile auf der ersten Karolinie (GY+50):
     „Thema › Unterthema › Stundenthema“ (Stundenthema fett in der Fachfarbe), rechts das Datum.
     Die große, unterstrichene Überschrift bringt das Tafelbild selbst mit (App-Format 2000 × 1151). Wird es eng, wird die Schrift kleiner. */
- const L=50,Y=GY+50-2,pfad=[st.thema,st.unterthema].filter(Boolean).map(t=>t+'  ›  ').join(''),t=(titel!=null?titel:st.titel)||'',dt=kopfDatum(st.datum);
- let g=38;const mess=()=>{c.font=`400 ${g}px TafelSans,-apple-system,sans-serif`;const wp=c.measureText(pfad).width,wd=c.measureText(dt).width;c.font=`700 ${g}px TafelSans,-apple-system,sans-serif`;return[wp,c.measureText(t).width,wd]};
- let [wp,wt,wd]=mess();while(g>24&&wp+wt+wd+60>W-2*L){g-=2;[wp,wt,wd]=mess()}
+ const Y=GY+50-2,{L,g,pfad,t,dt,wp}=kopfMass(c,st,titel);
  c.textAlign='left';c.font=`400 ${g}px TafelSans,-apple-system,sans-serif`;c.fillStyle=st.fl||'#4a6378';c.fillText(pfad,L,Y);
  c.font=`700 ${g}px TafelSans,-apple-system,sans-serif`;c.fillStyle=st.fk||'#0f5c63';c.fillText(t,L+wp,Y);
  c.font=`400 ${g}px TafelSans,-apple-system,sans-serif`;c.fillStyle='#13232f';c.textAlign='right';c.fillText(dt,W-L,Y);
  c.restore()}
+/* Tipp auf die Kopfzeile (Wunsch Nutzer 02.01.2027): Klasse → Übersicht, Thema oder Unterthema → Themenübersicht.
+   Mit Finger oder Maus; der Stift schreibt dort weiter ganz normal. Erst wenn es ein Tipp bleibt, geht es los:
+   Bei einer Bewegung, einem zweiten Finger oder langem Drücken bekommt die Seite das Aufsetzen nachgereicht. */
+function kopfTipp(z){dialogNativ({typ:'uebersicht',tid:z.tid,thema:z.thema})}
+{let k=null,nach=false;const M=document.createElement('canvas').getContext('2d'),
+ ziel=P=>{if(window.TAFEL_BEAMER||P[1]<0||P[1]>KOPF_H)return null;const st=kopfVon(pages[cur]);if(!st)return null;const z=kopfMass(M,st,ueberschrift(pages[cur])).zonen.find(z=>P[0]>=(z.x0<60?0:z.x0-12)&&P[0]<=z.x1+12);return z?z.art==='klasse'?{tid:'',thema:''}:{tid:st.tid||'',thema:st.thema||''}:null},
+ los=()=>{const e=k.e;clearTimeout(k.uhr);k=null;nach=true;try{board.dispatchEvent(new PointerEvent('pointerdown',e))}finally{nach=false}};
+ board.addEventListener('pointerdown',e=>{if(nach)return;if(k){los();return}
+  if(e.pointerType==='pen'||e.button>0||!e.isPrimary||act||pz.size||gp.size||TXT_ED||FX_ED||SEL||FG||stiftGerade())return;
+  const P=pt(e),z=ziel(P);if(!z||geoHit(P)||cmpHit(P)||fingerTreffer(P))return;e.preventDefault();e.stopImmediatePropagation();
+  k={id:e.pointerId,x:e.clientX,y:e.clientY,z,uhr:setTimeout(()=>{if(k)los()},600),e:{pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:true,button:0,buttons:1,clientX:e.clientX,clientY:e.clientY,pressure:e.pressure,bubbles:true,cancelable:true}}},true);
+ board.addEventListener('pointermove',e=>{if(k&&e.pointerId===k.id){if(Math.hypot(e.clientX-k.x,e.clientY-k.y)>8)los();else e.stopImmediatePropagation();return}
+  if(e.pointerType==='mouse'&&!e.buttons)board.classList.toggle('kopfZ',!TXT_ED&&!FX_ED&&!!ziel(pt(e)))},true);
+ board.addEventListener('pointerup',e=>{if(!k||e.pointerId!==k.id)return;const z=k.z;clearTimeout(k.uhr);k=null;e.stopImmediatePropagation();zu();kopfTipp(z)},true);
+ board.addEventListener('pointercancel',e=>{if(k&&e.pointerId===k.id){clearTimeout(k.uhr);k=null}},true)}
 /* Kopfzeile einer Seite: eigene Stunde oder die der Stunde davor (Folgeseiten zeigen Überschrift und Datum auch, Wunsch Nutzer).
    Im Beamer hat die eine Seite die Angaben schon als p.st. */
 function kopfVon(p){if(p.st)return p.st;let i=pages.indexOf(p);if(i<0)return null;while(--i>=0)if(pages[i].st)return pages[i].st;return null}
@@ -1272,16 +1360,34 @@ Object.assign(window.__tafel,{
  /* Neuer Stand aus der Datei (Import vom Mac, anderes Gerät): mit den offenen Seiten zusammenführen, ohne zu springen.
     'spaeter' = gerade wird geschrieben; 'gleich' = nichts Neues; sonst 'ok'. bilder = {id: dataURL}, die der Tafel noch fehlen. */
  uebernehmen:(text,bilder)=>{if(act||TXT_ED||FX_ED)return'spaeter';
-  const p0=pages[cur],hs=new Map(pages.map((p,i)=>[p,hist[i]])),vorher=new Set(pages);
-  BASIS=TM.stempeln(pages,BASIS,WEG,Date.now());
-  const d=TM.mischen({pages,cur,S,weg:WEG},JSON.parse(text));WEG=d.weg;
+  const p0=pages[cur],hs=new Map(pages.map((p,i)=>[p.strokes,hist[i]]));
+  BASIS=TM.stempeln(pages,BASIS,WEG,Date.now(),GERAET,WEGU);
+  const d=TM.mischen({pages,cur,S,weg:WEG,wegU:WEGU},JSON.parse(text));WEG=d.weg;WEGU=d.wegU||{};
   if(d.pages.length===pages.length&&d.pages.every((p,i)=>p===pages[i]))return'gleich';
   Object.assign(BILDER,bilder||{});
   const alt=new Set(pages.map(p=>p.pid)),neu=d.pages.filter(p=>!alt.has(p.pid)).length;
-  pages=d.pages;hist=pages.map(p=>vorher.has(p)?hs.get(p):undefined);cur=d.cur;BASIS=TM.fingerabdruecke(pages);
-  if(pages[cur]!==p0){SEL=null;TXT_SEL=null;FG=null}
+  pages=d.pages;hist=pages.map(p=>hs.get(p.strokes));cur=d.cur;BASIS=TM.fingerabdruecke(pages);
+  if(pages[cur].strokes!==p0.strokes){SEL=null;TXT_SEL=null;FG=null}
   render();save();lastZ='';if(neu)toast(neu===1?'Eine neue Seite ist da':neu+' neue Seiten sind da');return'ok'},
  bilderDa:()=>Object.keys(BILDER),
+ /* Zwei Geräte haben dieselbe Seite geändert (02.01.2027): alle Fassungen als Bild, die gezeigte zuerst. g = Gerät, z = Zeit der Änderung. */
+ fassungen:async(pid,b)=>{const p=pages.find(q=>q.pid===pid);if(!p||!p.zwei)return[];
+  const laden=src=>new Promise(r=>{if(!src)return r();const i=new Image();i.onload=i.onerror=()=>r();i.src=src}),alle=[p,...p.zwei];
+  if(alle.some(f=>(f.strokes||[]).some(q=>q.t==='tex')))await mjLaden();
+  const offen=[];for(const f of alle){if(f.img&&!im(f))offen.push(laden(bildQuelle(f.img)));for(const o of f.strokes||[])if(o.t==='bild'&&!bildImg(o.id))offen.push(laden(BILDER[o.id]))}
+  await Promise.all(offen);await new Promise(r=>setTimeout(r,50));
+  const k=b/W,h=Math.round(H*k),vor=(kopfVon(p)||{}).id;
+  return alle.map(f=>{const u=f===p?TM.uhr(p):f.u||{},g=Object.keys(u).sort((a,c)=>u[c]-u[a])[0]||'',c=document.createElement('canvas');c.width=b;c.height=h;const x=c.getContext('2d');x.scale(k,k);
+   if(f===p)paintPage(x,p);else{const sich=Object.assign({},p);for(const n in sich)delete p[n];/* kurz vertauschen: die Kopfzeile hängt am Platz der Seite */
+    try{Object.assign(p,{bg:'karo',img:null,strokes:[]},TM.nurSeite(f));if(sich.st)p.st=f.st&&f.st.id===vor?f.st:sich.st;paintPage(x,p)}finally{for(const n in p)delete p[n];Object.assign(p,sich)}}
+   return{g,z:u[g]||0,bild:c.toDataURL('image/jpeg',.82)}})},
+ /* n = welche Fassung gilt (0 = die gezeigte); beide = die anderen kommen als eigene Seiten dahinter. */
+ fassungNehmen:(pid,n,beide)=>{if(TXT_ED)txtFertig();if(FX_ED)formelFertig();act=null;SEL=null;TXT_SEL=null;FG=null;
+  const i=pages.findIndex(q=>q.pid===pid),p=pages[i];if(!p||!p.zwei)return false;const z=p.zwei;delete p.zwei;
+  const neu=f=>Object.assign({bg:'karo',img:null,strokes:[]},deep(TM.nurSeite(f)));
+  if(beide){pages.splice(i+1,0,...z.map(neu));hist.splice(i+1,0,...z.map(()=>undefined));if(cur>i)cur+=z.length}
+  else if(n>0&&z[n-1]){const f=z[n-1],h=H_(i);h.u.push(p.strokes.slice());h.r=[];for(const k of Object.keys(TM.nurSeite(p)))delete p[k];Object.assign(p,neu(f));if(p.st&&f.st&&f.st.id===p.st.id)p.st=f.st}
+  render();save();lastZ='';zustandSenden();return true},
  stundeAendern:(i,st)=>{if(pages[i]&&pages[i].st){Object.assign(pages[i].st,st);render();save()}},
  /* Stunden auf ein anderes Datum legen (Ausfall/Verschieben): d = {Stunden-id: Datum}. true = etwas geändert. */
  stundenDatum:d=>{let n=0;pages.forEach(p=>{if(p.st&&d[p.st.id]){p.st.datum=d[p.st.id];n++}});if(n){stundenSortieren();render();save();lastZ='';zustandSenden()}return n>0},
@@ -1300,6 +1406,7 @@ Object.assign(window.__tafel,{
    pages.splice(i,0,p);hist.splice(i,0,h);cur=i}
   render();save();lastZ='';zustandSenden();return true},
  seite:i=>go(i),
+ klasse:n=>{if(n===KLASSE)return;KLASSE=n;render()},
  bildEinfuegen:d=>bildObjekt(d),
  /* Schüler-Einsendung: ein oder mehrere Bilder mittig auf die aktuelle Seite, nebeneinander. true erst, wenn alles auf der Seite ist. */
  einsendung:async liste=>{const bs=await Promise.all(liste.map(d=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>x(new Error('Bild'));i.src=d})));if(!bs.length)return false;
@@ -1329,11 +1436,11 @@ Object.assign(window.__tafel,{
   if(ps.some(p=>p.strokes.some(q=>q.t==='tex')))await mjLaden();
   const offen=[];for(const p of ps){if(p.img&&!im(p))offen.push(laden(bildQuelle(p.img)));for(const o of p.strokes)if(o.t==='bild'&&!bildImg(o.id))offen.push(laden(BILDER[o.id]))}
   await Promise.all(offen);await new Promise(r=>setTimeout(r,50));
-  const k=b/W,h=Math.round(H*k);return liste.map(i=>{const p=pages[i];if(!p)return'';const c=document.createElement('canvas');c.width=b;c.height=h;const g=c.getContext('2d');g.scale(k,k);WEB_BILD=!alles;try{paintPage(g,p)}finally{WEB_BILD=false}return c.toDataURL('image/jpeg',q||.85)})},
+  const k=b/W,h=Math.round(H*k);return liste.map(i=>{const p=pages[i];if(!p)return'';const c=document.createElement('canvas');c.width=b;c.height=h;const g=c.getContext('2d');g.scale(k,k);WEB_BILD=!alles;KLASSE_AUS=!TH.kurs||!TH.kurs();try{paintPage(g,p)}finally{WEB_BILD=KLASSE_AUS=false}return c.toDataURL('image/jpeg',q||.85)})},
  /* iPhone-Ansicht (26.12.): eine Seite n einer Stunde als Bild. Nur im Beamer-Modus (dort wird nie gespeichert). */
  seiteZeigen:async(liste,bilder,n)=>{if(!window.TAFEL_BEAMER)return'';pages=liste;cur=0;BILDER=bilder;bildCache.clear();imgs.clear();return(await window.__tafel.seitenBilder([n],2000,.9,true))[0]},
  /* Automatische Schüler-Webseite (19.12.): Schlüssel je Seite (Inhalt + Kopfzeile). Unveränderte Seiten werden nicht neu gerendert. */
- seitenSchluessel:liste=>liste.map(i=>{const{pid,gz,q,...p}=pages[i]||{};return pages[i]?JSON.stringify([p,kopfVon(pages[i])]):''}),
+ seitenSchluessel:liste=>liste.map(i=>{const{pid,gz,q,u,gs,zwei,...p}=pages[i]||{};return pages[i]?JSON.stringify([p,kopfVon(pages[i])]):''}),
  pdfSeiten:l=>pdfSeiten(l),
  /* Klassenwechsel in der App: sofort den Stand liefern (statt 400 ms zu warten). */
  jetztSpeichern:()=>{if(TXT_ED)txtFertig();if(FX_ED)formelFertig();clearTimeout(saveT);return standText()},
@@ -1507,7 +1614,7 @@ if(window.TAFEL_BEAMER){
  let bRaf=0;window.__beamerStart=()=>{if(!bRaf)bRaf=requestAnimationFrame(bTick)};
  const bTick=()=>{bRaf=0;if(!window.__beamerAn)return;bRaf=requestAnimationFrame(bTick);const m={};
   if(dirtyP){dirtyP=false;const p=pages[cur];const fv=fxVorschau(),fst=fv?p.strokes.filter(q=>q!==FX_ED.o).concat([fv]):p.strokes;
-   m.page={bg:p.bg,st:kopfVon(p)&&Object.assign({},kopfVon(p),{titel:ueberschrift(p)}),strokes:fst,img:p.img===sentImg?0:p.img};sentImg=p.img;
+   m.page={bg:p.bg,st:kopfVon(p)&&Object.assign({},kopfVon(p),{titel:ueberschrift(p),kurs:KLASSE}),strokes:fst,img:p.img===sentImg?0:p.img};sentImg=p.img;
    const ids=p.strokes.filter(q=>q.t==='bild').map(q=>q.id);if(p.img&&p.img.startsWith('bild:'))ids.push(p.img.slice(5));
    for(const id of ids)if(!sentBild[id]&&BILDER[id]){(m.bilder=m.bilder||{})[id]=BILDER[id];sentBild[id]=1}}
   const s=JSON.stringify(S);if(s!==lastS){lastS=s;m.S=S}
@@ -1521,26 +1628,92 @@ if(window.TAFEL_BEAMER){
  if(window.__beamerAn)__beamerStart();
 }
 /* ---------- Web-Fassung (Web-App/quelle/tafel-zusatz.js) ---------- */
-/* Eine Leiste oben; nur in schmalen Fenstern zwei Zeilen. Danach passt fit() die Seite in den ganzen Rest. */
+/* Anordnung wie in der iPad-App. Reicht der Platz in der Breite nicht, fallen zuerst die Wörter weg, dann wird die Leiste kleiner.
+   Die Seitenzahlen stehen immer unten, egal wie hoch der Verlaufsplan ist (02.01.2027); oben haben dann alle Knöpfe Platz. */
+{const T=$('toolsP'),W1={pen:'Stift',hl:'Marker',erase:'Radierer',lasso:'Lasso',text:'Text',laser:'Laser'},W2={geoB:'Geodreieck',cmpB:'Zirkel',plotB:'Funktion',tmB:'Timer',more:'Mehr',undo:'Rückgängig',redo:'Wiederholen'},wort=(b,t)=>b.insertAdjacentHTML('beforeend',`<span class="w">${t}</span>`);
+ for(const[k,t]of Object.entries(W1))wort(T.querySelector(`.tool[data-t=${k}]`),t);for(const[k,t]of Object.entries(W2))wort($(k),t);
+ const v=document.createElement('div');v.className='pill';v.id='verlP';v.append($('undo'),$('redo'));$('beamP').before(v);
+ /* übrig gebliebene Trennstriche am Farbknopf und an Rückgängig */
+ const s=[...T.querySelectorAll('.vsep')];s.forEach(x=>x.remove());const strich=()=>{const x=document.createElement('span');x.className='vsep';return x};$('geoB').before(strich());$('more').before(strich());
+ const st=document.createElement('div');st.id='stiftL';st.hidden=true;st.setAttribute('role','group');st.setAttribute('aria-label','Farbe und Strichstärke');$('top').append(st)}
 layout=function(){const b=document.documentElement.clientWidth,hoch=document.documentElement.clientHeight,tp=$('toolsP'),k=document.body.classList,n=$('navP');k.remove('schmal');
- if(n.parentNode!==$('top'))$('top').insertBefore(n,$('beamP'));tp.style.zoom='';k.remove('zweizeilig');
- const rest=$('heftP').offsetWidth+n.offsetWidth+$('beamP').offsetWidth+36,eine=(b-rest)/tp.offsetWidth;
- /* Zwei Zeilen nur, wenn eine zu eng wäre und die Tafel dadurch nicht kleiner wird */
- if(eine<.86&&(hoch-92>b*H/W||eine<.7)){k.add('zweizeilig');const z=(b-14)/tp.offsetWidth;if(z<1)tp.style.zoom=z.toFixed(3)}else if(eine<1)tp.style.zoom=eine.toFixed(3)};
+ FUSS=50;if(n.parentNode!==$('foot'))$('foot').prepend(n);/* eigene Zeile für die Farbleiste; nur auf dem Handy quer fehlt der Platz */LH=hoch<400&&parent.innerHeight<500&&b>=600&&b<1000?0:50;
+ const rest=()=>$('heftP').offsetWidth+$('verlP').offsetWidth+$('beamP').offsetWidth+44;
+ tp.style.zoom='';k.toggle('ohneW',!!TH.woerter&&!TH.woerter());let f=(b-rest())/tp.offsetWidth;if(f<.86&&!k.contains('ohneW')){k.add('ohneW');f=(b-rest())/tp.offsetWidth}if(f<1)tp.style.zoom=Math.max(.5,f).toFixed(3)};
 {const _av=applyView;applyView=function(){_av();document.body.classList.toggle('z100',V.z===1)}}
-/* Heft, Seitenübersicht, „Nur die Tafel“ */
-$('heftB').innerHTML=$('heftB').innerHTML.replace(/Heft\s*$/,'<span class="lbl">Heft</span>');
-$('heftB').onclick=()=>TH.zurueck();
-{const pg=$('pg'),b=document.createElement('button');b.id='pgB';b.title='Alle Seiten zeigen';pg.replaceWith(b);b.appendChild(pg);b.onclick=()=>uebersicht();
- const z=document.createElement('button');z.id='zurueckB';z.setAttribute('aria-label','Menü wieder zeigen');z.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';document.body.appendChild(z);
- z.onclick=()=>{document.body.classList.remove('clean');fit()};
- $('beamP').innerHTML='<button id="beamB" title="Nur die Tafel zeigen" aria-label="Nur die Tafel zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>';
- $('beamB').onclick=nurTafel}
-function nurTafel(){if(FX_ED)formelFertig();if(TXT_ED)txtFertig();zu();document.body.classList.add('clean');fit();toast('Nur die Tafel – der Knopf oben rechts bringt das Menü zurück')}
+/* Farbleiste unter den Werkzeugen (iPad: StiftLeiste in Menue.swift). Nochmal auf das Werkzeug tippen blendet sie aus. */
+let LEISTE=true;const MIT_L=['pen','hl','erase','laser'];
+function stiftLeiste(){const l=$('stiftL'),t=S.tool,cs=COL[t],sz=MIT_L.includes(t)&&t!=='laser',el=$('toolsP').querySelectorAll('.tool');
+ el.forEach(b=>{const p=b.querySelector('.pkt');if(p)p.remove();if(b.dataset.t===t&&(t==='pen'||t==='hl'))b.insertAdjacentHTML('beforeend',`<i class="pkt" style="background:${cs[S.col[t]]}"></i>`)});
+ if(t!=='text')palZu();
+ /* Lasso mit Auswahl: nur Farben. Text: eigene Leiste */
+ const nurF=t==='lasso'&&SEL,tx=t==='text',zeig=nurF||tx||LEISTE&&MIT_L.includes(t);l.hidden=!zeig;if(!zeig)return;if(tx)return textLeiste(l);const fa=nurF?COL.pen:cs,fi=nurF?S.col.pen:S.col[t],wa=(a,v,x,an)=>`<button class="wa ${an?'an':''}" data-a="${a}" data-v="${v}" aria-pressed="${!!an}">${x}</button>`;
+ const neu=(fa?fa.map((c,i)=>`<button class="f ${i===fi?'an':''}" data-a="farbe" data-v="${i}" aria-label="Farbe ${i+1}" aria-pressed="${i===fi}"><i style="background:${c}"></i></button>`).join(''):'')
+  +(t==='erase'?wa('radierer','strich','Ganzer Strich',S.er!=='pixel')+wa('radierer','pixel','Teile',S.er==='pixel'):'')+(t==='laser'?wa('laser','punkt','Punkt',S.lz!=='linie')+wa('laser','linie','Linie',S.lz==='linie'):'')
+  +(sz?`<hr><span class="sv"><i></i></span><input type="range" min="${BR[t][0]}" max="${BR[t][1]}" step="1" aria-label="Strichstärke"><output></output>`:'')
+  +(t==='pen'?'<hr>'+[['','Durchgezogen','none'],['s','Gestrichelt','6 7.5'],['p','Gepunktet','.1 6.4']].map(([v,n,d])=>`<button class="st ${v===(S.art||'')?'an':''}" data-a="linienart" data-v="${v}" title="${n}" aria-label="${n}" aria-pressed="${v===(S.art||'')}"><svg viewBox="0 0 30 4" width="30" height="4"><path d="M2 2H28" stroke="#1a1a1a" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${d}"/></svg></button>`).join(''):'');
+ if(l.dataset.n!==neu){l.dataset.n=neu;l.innerHTML=neu;stiftPasst()}
+ const r=l.querySelector('input');if(r){const w=breite(t);if(+r.value!==w)r.value=w;l.querySelector('.sv i').style.height=Math.min(30,Math.max(1,w*(t==='pen'?1:.34)))+'px';l.querySelector('output').textContent=(w/10).toFixed(1).replace('.',',')+' mm'}}
+/* Textleiste (iPad: TextLeiste in Menue.swift): Schrift, Größe, Farbe und Zeilenabstand klappen auf, damit alles in eine Zeile passt. */
+const TS=d=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`,
+ PF='<svg class="pf" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="#5d7387" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>',
+ AL=[['l','Linksbündig','M4 6h16M4 12h10M4 18h13'],['m','Zentriert','M4 6h16M7 12h10M5.5 18h13'],['r','Rechtsbündig','M4 6h16M10 12h10M7 18h13']];
+function textLeiste(l){const z=txZustand(),kn=(a,v,x,an,name,kl)=>`<button class="tb ${kl||''} ${an?'an':''}" data-a="${a}" data-v="${v}" aria-label="${name}" title="${name}" aria-pressed="${!!an}">${x}</button>`,
+  auf=(p,x,name,kl)=>`<button class="tb auf ${kl||''}" data-p="${p}" aria-label="${name}" title="${name}" aria-haspopup="true">${x}${PF}</button>`;
+ const neu=(z.auswahl?'<span class="gz">Ganzes<br>Textfeld</span><hr>':'')+auf('ff',`<span style="font-family:${FF[z.ff]}">${FFN[z.ff]}</span>`,'Schriftart','sa')+'<hr>'+kn('gr','-1','−',0,'Kleiner')+auf('grs',`<b>${z.pt}</b>`,'Schriftgröße')+kn('gr','1','+',0,'Größer')+'<hr>'
+  +kn('b','','<b style="font-weight:800">B</b>',z.b,'Fett')+kn('i','','<i style="font-family:Georgia,serif">I</i>',z.i,'Kursiv')+kn('u','','<u>U</u>',z.u,'Unterstrichen')+'<hr>'
+  +auf('farbe',`<i class="fk" style="background:${z.c}"></i>`,'Textfarbe')+'<hr>'+AL.map(([v,n,d])=>kn('al',v,TS(`<path d="${d}"/>`),z.al===v,n)).join('')+'<hr>'
+  +auf('za',TS('<path d="M11 5h9M11 12h9M11 19h9M5 4v16M5 4L2.8 6.5M5 4l2.2 2.5M5 20l-2.2-2.5M5 20l2.2-2.5"/>'),'Zeilenabstand')+(z.offen?kn('fertig','','Fertig',0,'Fertig','fe'):'');
+ if(l.dataset.n!==neu){l.dataset.n=neu;l.innerHTML=neu;stiftPasst()}palMalen()}
+const tPal=document.createElement('div');tPal.id='tPal';tPal.hidden=true;document.body.append(tPal);let PAL='';
+function palZu(){if(PAL){PAL='';tPal.hidden=true}}
+function palMalen(){if(!PAL)return;const z=txZustand(),p=PAL,b=$('stiftL').querySelector(`[data-p=${p}]`);if(!b)return palZu();const an=x=>`class="${x?'an':''}" aria-pressed="${!!x}"`,re=pages[cur].bg==='linien'?'Linie':'Karo';
+ const neu=p==='ff'?Object.keys(FF).map(k=>`<button data-a="ff" data-v="${k}" ${an(k===z.ff)} style="font-family:${FF[k]},sans-serif">${FFN[k]}</button>`).join('')
+  :p==='grs'?GROESSEN.map(g=>`<button data-a="grs" data-v="${g}" ${an(g===z.pt)}>${g}</button>`).join('')
+  :p==='farbe'?TXF.map((c,i)=>`<button data-a="farbe" data-v="${c}" ${an(c===String(z.c).toLowerCase())} aria-label="Farbe ${i+1}"><i style="background:${c}"></i></button>`).join('')
+  :`<div><input type="range" min="0.8" max="3" step="0.05" aria-label="Zeilenabstand"><output></output></div><div><button data-a="lh" data-v="0" ${an(!z.mode&&Math.abs(z.za-1.25)<.01)}>Normal</button><button data-a="lh" data-v="1" ${an(z.mode===1)}>1 ${re}</button><button data-a="lh" data-v="2" ${an(z.mode===2)}>2 ${re}s</button></div>`;
+ tPal.className=p;if(tPal.dataset.n!==neu){tPal.dataset.n=neu;if(p==='za'&&tPal.querySelector('input')){const d=document.createElement('div');d.innerHTML=neu;tPal.lastElementChild.replaceWith(d.lastElementChild)}else tPal.innerHTML=neu}
+ const r=tPal.querySelector('input');if(r){if(Math.abs(+r.value-z.za)>.001)r.value=z.za;tPal.querySelector('output').textContent=z.mode?'–':(+z.za).toFixed(2).replace('.',',')}
+ const neuAuf=tPal.hidden;tPal.hidden=false;const k=b.getBoundingClientRect(),br=document.documentElement.clientWidth;tPal.style.top=k.bottom+8+'px';tPal.style.left=Math.max(6,Math.min(br-tPal.offsetWidth-6,k.left+k.width/2-tPal.offsetWidth/2))+'px';tPal.style.maxHeight=document.documentElement.clientHeight-k.bottom-16+'px';
+ if(neuAuf){const a=tPal.querySelector('.an');if(a&&p==='grs')tPal.scrollTop=a.offsetTop-tPal.clientHeight/2}}
+/* Tippen ohne dass das Textfeld Markierung und Tastatur verliert: Berührung abfangen und beim Loslassen auslösen */
+for(const el of [$('stiftL'),tPal]){let ab=null;const txt=()=>S.tool==='text',frei=()=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1;
+ el.addEventListener('touchstart',e=>{if(txt()&&frei()&&e.target.closest('button'))e.preventDefault()},{passive:false});
+ el.addEventListener('mousedown',e=>{if(txt()&&e.target.type!=='range')e.preventDefault()});
+ el.addEventListener('pointerdown',e=>{ab=txt()?e.target.closest('button'):null});el.addEventListener('pointercancel',()=>ab=null);
+ const tun=b=>{if(b.dataset.p){PAL=PAL===b.dataset.p?'':b.dataset.p;tPal.hidden=true;palMalen();return}const a=b.dataset.a;if(a!=='lh'&&el===tPal||a==='fertig')palZu();textFormat(a,b.dataset.v);stiftLeiste()};
+ el.addEventListener('pointerup',e=>{const b=ab;ab=null;if(!b)return;const r=b.getBoundingClientRect();if(e.clientX<r.left-8||e.clientX>r.right+8||e.clientY<r.top-8||e.clientY>r.bottom+8)return;tun(el.contains(b)?b:el.querySelector(`[data-${b.dataset.p?'p':'a'}="${b.dataset.p||b.dataset.a}"][data-v="${b.dataset.v}"]`)||b)});
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(txt()&&b&&!e.detail)tun(b)})}/* Tastatur */
+tPal.addEventListener('input',e=>{if(e.target.type==='range'){textFormat('za',e.target.value);stiftLeiste()}});tPal.addEventListener('change',()=>{if(TXT_ED)$('txtEd').focus()});
+document.addEventListener('pointerdown',e=>{if(PAL&&!tPal.contains(e.target)&&!$('stiftL').contains(e.target))palZu()},true);document.addEventListener('keydown',e=>{if(e.key==='Escape')palZu()},true);
+/* Passt die Leiste nicht in die Breite, wird sie etwas kleiner; auf dem Handy lässt sie sich zur Seite schieben */
+function stiftPasst(){const l=$('stiftL');if(l.hidden)return;l.style.zoom=l.style.maxWidth='';const b=document.documentElement.clientWidth-12,f=b/l.offsetWidth;if(f<1){const z=Math.max(.8,f);l.style.zoom=z.toFixed(3);if(f<.8)l.style.maxWidth=Math.floor(b/z)+'px'}}
+addEventListener('resize',()=>{palZu();stiftPasst()});$('stiftL').addEventListener('input',e=>{if(e.target.type==='range')__tafel.breite(+e.target.value)});
+$('stiftL').addEventListener('mousedown',e=>{if(e.target.type!=='range')e.preventDefault()});
+$('stiftL').onclick=e=>{if(S.tool==='text')return;const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;__tafel[a](a==='farbe'||a==='staerke'?+v:v);stiftLeiste()};
+$('toolsP').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;const gleich=b.dataset.t===S.tool;LEISTE=MIT_L.includes(b.dataset.t)&&!(gleich&&LEISTE);if(gleich&&MIT_L.includes(S.tool)){e.stopPropagation();e.preventDefault();stiftLeiste()}},true);
+/* Handy quer (keine eigene Zeile): Die Leiste liegt über der Seite, beim Schreiben macht sie Platz */
+$('board').addEventListener('pointerdown',()=>{if(LEISTE&&!LH){LEISTE=false;stiftLeiste()}},true);
+/* Klasse (Menü zum Wechseln), Seitenübersicht, Verlauf, Vollbild */
+{const k=TH.klasse&&TH.klasse(),F={graublau:['#87a6c3','#0f6b73'],altrosa:['#e3d0d2','#8e2b3f'],salbei:['#9fb8a5','#2f6b4f'],sand:['#d8c8a8','#8a5a14'],flieder:['#b3abcb','#5b3d7a'],himmel:['#a3cbee','#0b62c4'],indigo:['#bcbdea','#3f37a8'],rosa:['#efc3da','#b0246f'],koralle:['#f2c0ae','#b5391a'],limette:['#d3dba0','#5d6b0f'],kakao:['#c9ae9c','#63382a'],nebel:['#c5cbd1','#3c444d']},pk=f=>{const c=F[f]||F.graublau;return`<span class="pk" style="background:${c[0]};box-shadow:0 0 0 2px ${c[1]}"></span>`},pf='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>';
+ if(k){$('heftB').innerHTML=pk(k.farbe)+`<span class="lbl">${esc(k.name)}</span>`+pf;$('heftB').setAttribute('aria-label','Klasse: '+k.name+'. Antippen zum Wechseln');
+  $('heftB').onclick=e=>{e.stopPropagation();menueAuf($('heftB'),TH.klasse().alle.map(x=>({cls:'',svg:pk(x.farbe),txt:x.name+(x.da?'  ✓':''),f:()=>{if(!x.da)TH.zurKlasse(x.id)}})))}}}
+{const pg=$('pg'),b=document.createElement('button');b.id='pgB';b.title='Alle Seiten zeigen';pg.replaceWith(b);b.appendChild(pg);b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="#465a6b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>');b.onclick=()=>miniLeiste();
+ $('beamP').innerHTML='<button id="verlaufB" aria-pressed="false" title="Verlaufsplan zeigen oder ausblenden"><svg viewBox="0 0 24 24"><path d="M9.500 6.500h11M9.500 12h11M9.500 17.500h11"/><circle cx="5" cy="6.500" r="1.200"/><circle cx="5" cy="12" r="1.200"/><circle cx="5" cy="17.500" r="1.200"/></svg><span class="w">Verlauf</span></button><button id="beamB"><svg viewBox="0 0 24 24"><path/></svg><span class="w"></span></button>';
+ $('verlaufB').setAttribute('aria-label','Verlaufsplan');$('verlaufB').onclick=()=>{fertigTippen();TH.verlauf()};$('beamB').onclick=()=>vollbild(!document.body.classList.contains('voll'));vollKnopf()}
+/* Vollbild (Beamer): Menü links und Verlaufsplan verschwinden, Werkzeuge und Seiten bleiben. Derselbe Knopf beendet es. */
+function vollKnopf(){const an=document.body.classList.contains('voll'),b=$('beamB'),t=an?'Vollbild beenden':'Vollbild: ohne Menü und Verlaufsplan';b.querySelector('path').setAttribute('d',an?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5');b.querySelector('.w').textContent=an?'Beenden':'Vollbild';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-pressed',an)}
+function fertigTippen(){if(FX_ED)formelFertig();if(TXT_ED)txtFertig();zu()}
+function vollbild(an){fertigTippen();document.body.classList.toggle('voll',an);vollKnopf();TH.nurTafel(an);fit()}
+window.nurTafelAus=()=>vollbild(false);
+/* fürs PDF: wo in der Kopfzeile von Seite i Klasse und Thema stehen */
+__tafel.kopfZonen=i=>{const p=pages[i],st=p&&kopfVon(p);return st?kopfMass(document.createElement('canvas').getContext('2d'),st,ueberschrift(p)).zonen:[]};
+kopfTipp=z=>{fertigTippen();TH.uebersicht(z)};
+window.verlaufDa=an=>{const b=$('verlaufB');b.setAttribute('aria-pressed',an)};
 $('penOnly').addEventListener('click',()=>TH.nurStift(S.penOnly));
 
 /* Formel-Werkzeug: Knopf und Eingabeleiste (in der iPad-App: Formel.swift) */
-{const b=document.createElement('button');b.className='tool';b.dataset.t='formel';b.title='Formel';b.setAttribute('aria-label','Formel');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 13l2-1 3.5 7L13 4h8"/><path d="M14 10l6 7M20 10l-6 7"/></svg>';
+{const b=document.createElement('button');b.className='tool';b.dataset.t='formel';b.title='Formel';b.setAttribute('aria-label','Formel');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 13l2-1 3.5 7L13 4h8"/><path d="M14 10l6 7M20 10l-6 7"/></svg><span class="w">Formel</span>';
  document.querySelector('.tool[data-t=text]').after(b);b.onclick=()=>tool('formel')}
 const FX_B=[['+','+'],['−','-'],['·','\\cdot '],[':',':'],['±','\\pm '],['=','='],['≠','\\neq '],['≈','\\approx '],['≤','\\le '],['≥','\\ge '],['Bruch','\\frac{|}{}'],['xⁿ','^{|}'],['xₙ','_{|}'],['√','\\sqrt{|}'],['ⁿ√','\\sqrt[|]{}'],['( )','\\left( | \\right)'],['|x|','\\left| | \\right|'],['π','\\pi '],['∞','\\infty '],['°','^\\circ '],['α','\\alpha '],['β','\\beta '],['γ','\\gamma '],['Δ','\\Delta '],
  ['Vektor 2','\\begin{pmatrix} | \\\\  \\end{pmatrix}'],['Vektor 3','\\begin{pmatrix} | \\\\  \\\\  \\end{pmatrix}'],['v⃗','\\vec{|}'],['AB⃗','\\overrightarrow{|}'],['∫','\\int_{|}^{} \\, dx'],['Σ','\\sum_{|}^{}'],['lim','\\lim_{x \\to |}'],['⇒','\\Rightarrow '],['⇔','\\Leftrightarrow '],['Text','\\text{|}']];
@@ -1553,7 +1726,7 @@ function fxLeiste(){const z=fxZustand(),auf=z.offen;fxBar.hidden=!auf;if(!auf)re
  if(fxLetzte!==z.n){fxLetzte=z.n;t.value=z.tex;t.focus()}
  $('fxPt').textContent=z.pt+' pt';$('fxFehler').textContent=z.fehler&&z.tex.trim()?'Noch nicht fertig: '+((FX_F.find(f=>z.fehler.includes(f[0]))||[0,'die Formel ist noch unvollständig'])[1])+'.':'';
  fxBar.querySelectorAll('.tsw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===z.c))}
-zustandSenden=function(){fxLeiste();if(TH.stand)TH.stand(cur,pages.length)};
+zustandSenden=function(){fxLeiste();stiftLeiste();miniStand();if(TH.stand)TH.stand(cur,pages.length)};
 $('fxT').addEventListener('input',e=>formelAktion('tex',e.target.value));$('fxT').addEventListener('keydown',e=>e.stopPropagation());
 /* Knöpfe dürfen dem Eingabefeld den Fokus nicht nehmen (sonst klappt die Tastatur zu) */
 fxBar.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
@@ -1568,8 +1741,8 @@ function menueAuf(kn,L){const m=$('menu');zu();if(menueWar===kn){menueWar=null;r
  m.onclick=e=>{const b=e.target.closest('button');if(!b)return;zu();L[+b.dataset.i].f()};
  m.hidden=false;menueVon=kn;const r=kn.getBoundingClientRect(),br=document.documentElement.clientWidth;m.style.left=Math.max(8,Math.min(br-m.offsetWidth-8,r.left+r.width/2-m.offsetWidth/2))+'px';m.style.top=$('toolsP').getBoundingClientRect().bottom+10+'px'}
 /* Zweiter Tipp auf denselben Knopf schließt nur (die Tafel schließt das Menü schon beim Aufsetzen des Fingers) */
-window.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('#more,#einB');menueWar=k&&!$('menu').hidden&&menueVon===k?k:null},true);
-{const b=document.createElement('button');b.className='act';b.id='einB';b.title='Bild oder PDF einfügen';b.setAttribute('aria-label','Bild oder PDF einfügen');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 12v6a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h7"/><path d="M3.5 17l4.5-4.5 3.5 3.5 2.5-2.5 5 5"/><path d="M18 2.5v7M14.5 6h7"/></svg>';
+window.addEventListener('pointerdown',e=>{const k=e.target.closest&&e.target.closest('#more,#einB,#heftB');menueWar=k&&!$('menu').hidden&&menueVon===k?k:null},true);
+{const b=document.createElement('button');b.className='act';b.id='einB';b.title='Bild oder PDF einfügen';b.setAttribute('aria-label','Bild oder PDF einfügen');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 12v6a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h7"/><path d="M3.5 17l4.5-4.5 3.5 3.5 2.5-2.5 5 5"/><path d="M18 2.5v7M14.5 6h7"/></svg><span class="w">Einfügen</span>';
  document.querySelector('.tool[data-t=formel]').after(b);
  b.onclick=e=>{e.stopPropagation();menueAuf(b,[
   Object.assign(mp('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/>','Foto, Bild oder PDF',()=>$('file').click()),{klein:'aus Fotos, Kamera oder Dateien'}),
@@ -1579,7 +1752,7 @@ menuItems=function(){const L=_it(),ks=kopfVon(pages[cur]);
  return['Stunde',mp('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/>','Neue Stunde …',()=>TH.neueStunde()),
   ...(ks?[mp('<path d="M5 6V4h14v2M12 4v15M9 19h6"/>','Stundenthema ändern …',ueDlg),mp('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>','Datum ändern …',datDlg)]:[]),
   'Diese Seite',nimm(L,'Hintergrund'),nimm(L,'Seite als Bild'),nimm(L,'Seite löschen'),
-  'Werkzeug',nimm(L,'Geodreieck'),
+  'Werkzeug',nimm(L,'Geodreieck'),mp('<path d="M9 11V5.500a1.500 1.500 0 013 0V11l5.500 1.200a2 2 0 011.500 2.300L18 20H10l-4-5.500a1.500 1.500 0 012.300-1.900L9 13.500"/>',S.penOnly?'Mit dem Finger schreiben':'Nur der Stift zeichnet',()=>$('penOnly').click()),
   'Hilfe',mp('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.500a2.500 2.500 0 114 2c-1 .7-1.500 1.200-1.500 2.300M12 16.800v.1"/>','So geht es an der Tafel',()=>TH.hilfe())]};
 $('more').onclick=e=>{e.stopPropagation();menueAuf($('more'),menuItems())}}
 function ueDlg(){const ks=kopfVon(pages[cur]);dlg(`<h2>Stundenthema ändern</h2><label>Stundenthema <input id="uN" value="${esc(ks.titel||'')}"></label><p class="hint">Steht oben auf allen Seiten dieser Stunde, im Heft und im Stundenplan.</p>`,[{l:'Abbrechen'},{l:'Sichern',k:'pri',f:()=>{__tafel.stundenthema($('uN').value.trim())}}])}
@@ -1632,14 +1805,22 @@ async function pdfEinfuegen(f){if(document.getElementById('uebersicht'))return;c
   try{for(const n of l){kn('seiten').textContent=`Seite ${r.length+1} von ${l.length} …`;r.push(await pdfSeite(d,n,2000,.85));if(!u.isConnected)return}zu();if(a==='bild')bildObjekt(r[0]);else pdfSeiten(r)}
   catch(x){console.warn(x);if(u.isConnected){zu();toast('Das PDF konnte nicht gelesen werden.')}}}}
 
-/* Seitenübersicht: Vorschauen erst zeichnen, wenn sie zu sehen sind */
-function uebersicht(){if(TXT_ED)txtFertig();if(FX_ED)formelFertig();const u=document.createElement('div');u.id='uebersicht';let st=null,t='';
- pages.forEach((p,i)=>{const k=kopfVon(p);if(k&&k!==st){st=k;t+=`<h3>${esc([kopfDatum(k.datum),k.titel].filter(Boolean).join(' · '))}</h3>`}t+=`<button data-i="${i}" class="${i===cur?'an':''}"><i></i>Seite ${i+1}</button>`});
- u.innerHTML=`<header>Alle Seiten<button class="pri">Fertig</button></header><div class="gitter">${t}</div>`;document.body.appendChild(u);
- const reihe=[];let laeuft=false;const los=async()=>{if(laeuft)return;laeuft=true;while(reihe.length&&u.isConnected){const b=reihe.shift();if(!b.sichtbar)continue;try{b.firstChild.style.backgroundImage=`url(${(await __tafel.seitenBilder([+b.dataset.i],360,.7,true,true))[0]})`;b.da=1}catch(_){}}laeuft=false};
- const io=new IntersectionObserver(l=>{for(const e of l){e.target.sichtbar=e.isIntersecting;if(e.isIntersecting&&!e.target.da)reihe.push(e.target)}los()},{root:u.querySelector('.gitter')});
- u.querySelectorAll('[data-i]').forEach(b=>io.observe(b));const an=u.querySelector('.an');if(an)an.scrollIntoView({block:'center'});
- u.onclick=e=>{const b=e.target.closest('button');if(!b)return;io.disconnect();u.remove();if(b.dataset.i)go(+b.dataset.i)}}
+/* Alle Seiten als Leiste unten, wie in der iPad-App (MiniaturLeiste in Menue.swift). Tippen springt zur Seite und schließt sie. Vorschauen werden erst gezeichnet, wenn sie zu sehen sind. */
+let MINI=null;
+function miniZu(){if(!MINI)return;MINI.io.disconnect();MINI.u.remove();MINI=null;$('pgB').classList.remove('auf')}
+function miniLeiste(){if(MINI)return miniZu();fertigTippen();const u=document.createElement('div');u.id='mini';u.setAttribute('role','group');u.setAttribute('aria-label','Alle Seiten');let st=null,t='';
+ pages.forEach((p,i)=>{const k=kopfVon(p),neu=k&&k!==st;if(neu)st=k;const d=neu&&k.datum&&new Date(k.datum+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'}).replace('.,','');
+  t+=(neu&&i?'<hr>':'')+`<button data-i="${i}" aria-label="Seite ${i+1}${d?', '+d:''}" ${neu&&k.titel?`title="${esc(k.titel)}"`:''}><i style="aspect-ratio:${W}/${H}"></i>${d?`<b>${esc(d)}</b>`:`<span>${i+1}</span>`}</button>`});
+ u.innerHTML=t;document.body.appendChild(u);$('pgB').classList.add('auf');const reihe=[];let laeuft=false;
+ const los=async()=>{if(laeuft)return;laeuft=true;while(reihe.length&&u.isConnected){const b=reihe.shift();if(!b.sichtbar||b.da)continue;try{b.firstChild.style.backgroundImage=`url(${(await __tafel.seitenBilder([+b.dataset.i],360,.7,true,true))[0]})`;b.da=1}catch(_){}}laeuft=false};
+ const io=new IntersectionObserver(l=>{for(const e of l){e.target.sichtbar=e.isIntersecting;if(e.isIntersecting&&!e.target.da)reihe.push(e.target)}los()},{root:u,rootMargin:'0px 200px'});
+ MINI={u,io,n:pages.length,cur:-1};miniStand();u.querySelectorAll('[data-i]').forEach(b=>io.observe(b));
+ u.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){u.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+ u.onclick=e=>{const b=e.target.closest('button');if(!b)return;miniZu();go(+b.dataset.i)}}
+/* Blättert man bei offener Leiste mit den Pfeilen, wandert die Markierung mit */
+function miniStand(){if(!MINI)return;if(MINI.n!==pages.length){miniZu();return miniLeiste()}if(MINI.cur===cur)return;const u=MINI.u,erst=MINI.cur<0;MINI.cur=cur;u.querySelectorAll('[data-i]').forEach(b=>{const an=+b.dataset.i===cur;b.classList.toggle('an',an);if(an){b.setAttribute('aria-current','true');u.scrollTo({left:b.offsetLeft-u.clientWidth/2+b.offsetWidth/2,behavior:erst?'auto':'smooth'})}else b.removeAttribute('aria-current')})}
+$('board').addEventListener('pointerdown',miniZu,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')miniZu()});
+/* aus der Übersicht im Vollbild gekommen: so bleiben */if(TH.voll&&TH.voll()){document.body.classList.add('voll');vollKnopf()}
 fit();applyView();ui();TH.bereit();
 }
 </script>

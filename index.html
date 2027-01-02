@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tafelheft">
-<meta name="theme-color" content="#26333e">
+<meta name="theme-color" content="#e6ecf1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="symbol-180.png">
@@ -16,14 +16,18 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<aside id="menue" aria-label="Menü"></aside>
 <main id="app"></main>
 <iframe id="tafel" title="Tafel" hidden></iframe>
+<section id="ablauf" aria-label="Verlauf der Stunde" hidden></section>
+<iframe id="plan" title="Verlaufsplan" hidden></iframe>
+<div id="schleier" hidden></div>
 <dialog id="frage"></dialog>
 <dialog id="hilfe" aria-label="Handbuch"></dialog>
 <div id="tourRing" hidden></div>
 <div id="tour" role="region" aria-label="Führung" hidden><i class="pf"></i><div id="tourText" role="status"></div><button id="tourX" aria-label="Führung beenden">✕</button><div class="fuss"><span id="tourNr"></span><button class="knopf" id="tourOk"></button></div></div>
 <div id="hinweis" role="status"></div>
 <input type="file" id="dateiwahl" accept=".zip,application/zip" hidden>
-<script src="konfig.js"></script><script src="symbole.js"></script><script src="tafel-mischen.js"></script><script src="daten.js"></script><script src="zip.js"></script><script src="cloud.js"></script><script src="pdf.js"></script><script src="app.js"></script><script src="hilfe.js"></script>
+<script src="konfig.js"></script><script src="symbole.js"></script><script src="tafel-mischen.js"></script><script src="daten.js"></script><script src="zip.js"></script><script src="cloud.js"></script><script src="pdf.js"></script><script src="app.js"></script><script src="formeln.js"></script><script src="planung.js"></script><script src="ablauf.js"></script><script src="hilfe.js"></script>
 </body>
 </html>

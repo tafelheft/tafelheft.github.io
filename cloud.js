@@ -170,6 +170,10 @@ const CLOUD=(()=>{
     await parallel(fehlt,3,async b=>{if(!schon.has(bildDatei(b))){const blob=await DB.lies('bilder',k.id+'/'+b);if(!blob)return;TEXT=`Bilder hochladen: ${++n} von ${fehlt.length}`;melden();
       try{await A.schreib(W+'/bilder/'+bildDatei(b),blob,null)}catch(x){if(x.art!=='konflikt')throw x}}st.bilder.push(b)});await sichern()}
    st.revT=await A.schreib(W+'/tafel.json.gz',await pack(text),rev);st.abdruck=ab}
+  /* 4. Planung, Verlaufspläne, Rückblicke: eine Datei, Stück für Stück zusammengeführt (planung.js) */
+  const p=da.get('planung.json');if(!p)st.revP=st.planAb=null;
+  if(p&&p.rev!==st.revP){const fern=await(await A.lies(W+'/planung.json')).text();await APP.planungMischen(k.id,JSON.parse(fern));st.revP=p.rev;st.planAb=TM.hash(fern)}
+  const pt=APP.planungText(k.id),pa=pt&&TM.hash(pt);if(pt&&pa!==st.planAb){st.revP=await A.schreib(W+'/planung.json',new Blob([pt]),p?p.rev:null);st.planAb=pa}
   await sichern()}
  async function bilderHolen(A,id,W,text,st){const hier=new Set(await DB.bildNamen(id)),fehlt=[...bildIds(text)].filter(b=>!hier.has(b));let n=0;
   await parallel(fehlt,4,async b=>{TEXT=`Bilder laden: ${++n} von ${fehlt.length}`;melden();let x;try{x=await A.lies(W+'/bilder/'+bildDatei(b))}catch(e){if(e.art==='dienst'||e.art==='konflikt')return;throw e}
